@@ -1,0 +1,174 @@
+[
+  {
+    "slug": "recife-drift-show-2026",
+    "nome": "Recife Drift Show 2026",
+    "categoria": "evento",
+    "tags": ["drift"],
+    "data_inicio": "2026-11-28",
+    "data_fim": "2026-11-29",
+    "hora_inicio": "11:00",
+    "hora_fim": "20:00",
+    "uf": "PE",
+    "cidade": "Olinda",
+    "local_endereco": "Centro de Convenções de Pernambuco, Av. Prof. Andrade Bezerra s/n, Salgadinho",
+    "preco_texto": "R$ 44,50 a R$ 596,00",
+    "gratuito": false,
+    "link_oficial": "https://www.sympla.com.br/evento/recife-drift-show-2026/3429130",
+    "link_ingresso": "https://www.sympla.com.br/evento/recife-drift-show-2026/3429130",
+    "data_confirmada": true,
+    "confirmada_fonte": "página oficial",
+    "confirmada_em": "2026-11-20",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://www.sympla.com.br/evento/recife-drift-show-2026/3429130", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "rota-67-festival-10-anos",
+    "nome": "ROTA 67 Festival, edição de 10 anos",
+    "categoria": "evento",
+    "edicao": "10 anos",
+    "data_inicio": "2026-11-28",
+    "data_fim": "2026-11-29",
+    "uf": "CE",
+    "cidade": "Carnaubal",
+    "local_endereco": "Serra da Ibiapaba",
+    "instagram": "rota67alenda",
+    "nota_catalogo": "Formato a confirmar. Maxicar confere datas, local e @ em 20/11/2026.",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/11/rota-67-festival-edicao-especial-de-10-anos-carnaubal-ce-28-e-29-11-2026/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "automec-2027",
+    "nome": "Automec 2027, feira de autopeças e serviços",
+    "categoria": "evento",
+    "tags": ["autopeças"],
+    "edicao": "17ª",
+    "destaque": true,
+    "data_inicio": "2027-04-20",
+    "data_fim": "2027-04-24",
+    "uf": "SP",
+    "cidade": "São Paulo",
+    "local_endereco": "São Paulo Expo, Rodovia dos Imigrantes, km 1,5, Água Funda",
+    "link_oficial": "https://www.automecfeira.com.br/",
+    "data_confirmada": true,
+    "confirmada_fonte": "site oficial",
+    "confirmada_em": "2026-11-20",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://www.automecfeira.com.br/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "xxi-encontro-pernambucano-veiculos-antigos",
+    "nome": "XXI Encontro Pernambucano de Veículos Antigos",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "edicao": "XXI",
+    "data_inicio": "2026-11-20",
+    "data_fim": "2026-11-22",
+    "uf": "PE",
+    "cidade": "Gravatá",
+    "local_endereco": "Hotel Portal de Gravatá",
+    "fontes_divergem": true,
+    "nota_catalogo": "Maxicar diz 19 a 22/11/2026. O site do clube (caape.com.br) não abre.",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/05/xxi-encontro-pernambucano-de-veiculos-antigos-gravata-pe-19-a-22-11-2026/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "18-encontro-nordestino-de-fusca",
+    "nome": "18º Encontro Nordestino de Fusca",
+    "categoria": "encontro",
+    "tags": ["fusca"],
+    "edicao": "18º",
+    "data_inicio": "2026-11-20",
+    "data_fim": "2026-11-22",
+    "uf": "SE",
+    "cidade": "Aracaju",
+    "local_endereco": "Av. Santos Dumont",
+    "instagram": "antigosdofaroloficial",
+    "nota_catalogo": "Maxicar escreve Av. Santos Drumond. Realização: Clube de Veículos Antigos de Sergipe (Antigos do Farol).",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/11/18-encontro-nordestino-de-fusca-aracaju-se-20-a-22-11-2026/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "6-encontro-regional-gurgel-nordeste",
+    "nome": "6º Encontro Regional Gurgel Nordeste",
+    "categoria": "encontro",
+    "tags": ["gurgel"],
+    "edicao": "6º",
+    "data_inicio": "2026-11-20",
+    "data_fim": "2026-11-22",
+    "uf": "CE",
+    "cidade": "Pindoretama",
+    "local_endereco": "Vila do Sítio",
+    "instagram": "gurgel_cabra_da_peste",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/03/6o-encontro-regional-gurgel-nordeste-pindoretama-ce-20-a-22-11-2026/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "volksfriends-2026",
+    "nome": "Volksfriends",
+    "categoria": "encontro",
+    "tags": ["volkswagen"],
+    "data_inicio": "2026-12-03",
+    "data_fim": "2026-12-06",
+    "uf": "SC",
+    "cidade": "Pomerode",
+    "nota_catalogo": "Datas de lista de terceiros. A 17ª edição foi em 5 a 8/12/2024; conferir com o organizador.",
+    "checado_em": "2026-11-20"
+  },
+  {
+    "slug": "ebaa-2027",
+    "nome": "EBAA, Encontro Brasileiro de Autos Antigos",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "destaque": true,
+    "data_inicio": "2027-05-27",
+    "data_fim": "2027-05-30",
+    "uf": "SP",
+    "cidade": "Águas de Lindóia",
+    "link_oficial": "https://www.encontroaguasdelindoia.com.br/",
+    "nota_catalogo": "Site oficial veio quase vazio na leitura de 20/11/2026: conferir as datas no navegador.",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://www.encontroaguasdelindoia.com.br/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "congresso-brasileiro-do-mecanico-10",
+    "nome": "Congresso Brasileiro do Mecânico, 10ª edição",
+    "categoria": "palestra",
+    "tags": ["congresso"],
+    "edicao": "10ª",
+    "situacao_manual": "sem_data",
+    "link_oficial": "https://omecanico.com.br/congressodomecanico/",
+    "monitorar_url": "https://omecanico.com.br/congressodomecanico/",
+    "mes_costuma": 10,
+    "nota_catalogo": "A 9ª edição foi em 31/10/2026, em São Paulo, gratuita.",
+    "checado_em": "2026-11-20",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://omecanico.com.br/congressodomecanico/", "checado_em": "2026-11-20" }
+    ]
+  },
+  {
+    "slug": "2-forum-estadual-automotivo-pernambuco",
+    "nome": "2º Fórum Estadual Automotivo de Pernambuco",
+    "categoria": "palestra",
+    "tags": ["fórum"],
+    "edicao": "2º",
+    "situacao_manual": "sem_data",
+    "uf": "PE",
+    "mes_costuma": 11,
+    "nota_catalogo": "O 1º Fórum foi em 19/11/2026, no Recife Expo Center, gratuito, Sebrae-PE.",
+    "checado_em": "2026-11-20"
+  }
+]
