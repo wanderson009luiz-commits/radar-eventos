@@ -12,6 +12,17 @@
 
 **Execução (decisão de 20/11/2026):** nativa, nesta sessão, sem subagentes (só entram se o Wanderson pedir). Pontos em que a aprovação dele é obrigatória: prints antes do primeiro deploy (Task 11) e o primeiro login dele no site (Task 12). Migrations e função: o SQL e os arquivos aparecem nas chamadas antes de aplicar; SQL destrutivo só com ok explícito.
 
+## Progresso (20/11/2026)
+
+Tasks 1 a 11 concluídas e commitadas, todas com o teste vermelho antes e verde depois. Falta a Task 12 (publicar), que espera o ok dele nos prints e o login do `gh`. Banco (`eventos_schema`, `eventos_corrige_checks`, `eventos_dados_iniciais`) e função `eventos` (versão 1) já estão no Supabase e foram testados ao vivo.
+
+Desvios do plano, com o motivo:
+- O teste de RLS pegou um defeito real (CHECK com NULL passa em silêncio): corrigido pela migration `20261120120050_eventos_corrige_checks.sql`.
+- Neste PC o `chrome.exe` completo do Playwright não inicia (configuração lado a lado); os testes usam o `chrome-headless-shell` (`scripts/chromium.mjs`). No CI o Playwright usa o navegador dele.
+- O CI usa `playwright-core` (já nas dependências) em vez de instalar `playwright` à parte.
+- Todo import local do site leva `?v=dev` (testado em `tests/workflow.test.mjs`), para o carimbo de versão cobrir o grafo inteiro.
+- O cartão ganhou `dia`, `mes` e `costuma` (mês em que a lista de espera costuma acontecer).
+
 ## Global Constraints
 
 - CSP exata (meta): `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://vldiylyynkgprpfxyyej.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'`. Sem CDN, sem `style=""`, sem script inline.

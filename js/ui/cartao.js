@@ -1,7 +1,7 @@
 // Cartão de um evento na lista.
-import { dadosDoCartao } from '../regras/lista.js';
-import { el } from './dom.js';
-import { distintivo } from './icones.js';
+import { dadosDoCartao } from '../regras/lista.js?v=dev';
+import { el } from './dom.js?v=dev';
+import { distintivo } from './icones.js?v=dev';
 
 export function cartao(ev, hoje) {
   const c = dadosDoCartao(ev, hoje);

@@ -1,9 +1,9 @@
 // Radar de Eventos: início do site. Login por e-mail e senha, depois a lista vinda da função "eventos".
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { criarAuth, ErroAuth, validarCadastro } from './auth.js';
-import { buscarDados, dadosValidos, ErroApi } from './api.js';
-import { hojeSP } from './regras/datas.js';
-import { avisar, definirSub, mensagemCarregando, mensagemLogin, mostrarTela, telaLista } from './ui/telas.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=dev';
+import { criarAuth, ErroAuth, validarCadastro } from './auth.js?v=dev';
+import { buscarDados, dadosValidos, ErroApi } from './api.js?v=dev';
+import { hojeSP } from './regras/datas.js?v=dev';
+import { avisar, definirSub, mensagemCarregando, mensagemLogin, mostrarTela, telaLista } from './ui/telas.js?v=dev';
 
 const VERSAO = 'dev';
 const CHAVE_CACHE = 'eventos:cache';
@@ -27,6 +27,18 @@ function lerCache(usuarioId) {
 
 let auth = null;
 let modo = 'entrar'; // 'entrar' | 'criar'
+let saindo = false; // true enquanto o próprio site encerra a sessão
+
+async function encerrarSessao() {
+  saindo = true;
+  try {
+    await auth.sair();
+  } catch {
+    /* sem conexão: o login aparece do mesmo jeito */
+  } finally {
+    saindo = false;
+  }
+}
 
 function definirModo(novo) {
   modo = novo;
@@ -62,7 +74,7 @@ async function carregar(sessao) {
   } catch (e) {
     if (e instanceof ErroApi && e.tipo === 'sessao') {
       guardar.apagar(CHAVE_CACHE);
-      try { await auth.sair(); } catch { /* sem conexão: o login aparece do mesmo jeito */ }
+      await encerrarSessao();
       pedirLogin('Sua sessão venceu. Entre de novo.');
       return;
     }
@@ -123,7 +135,7 @@ async function esqueciSenha() {
 
 async function sair() {
   guardar.apagar(CHAVE_CACHE);
-  try { await auth.sair(); } catch { /* o login aparece do mesmo jeito */ }
+  await encerrarSessao();
   pedirLogin();
 }
 
@@ -142,8 +154,8 @@ async function iniciar() {
   $('#btn-esqueci').addEventListener('click', esqueciSenha);
   $('#btn-sair').addEventListener('click', sair);
   auth.aoMudar((evento) => {
-    // Sem chamar o Supabase aqui dentro: só reage ao fim da sessão.
-    if (evento === 'SIGNED_OUT') setTimeout(() => pedirLogin(), 0);
+    // Sem chamar o Supabase aqui dentro. Fim de sessão por outro motivo (outra aba, token inválido) volta ao login.
+    if (evento === 'SIGNED_OUT' && !saindo) setTimeout(() => pedirLogin('Sua sessão terminou. Entre de novo.'), 0);
   });
   const sessao = await auth.sessao();
   if (sessao) await carregar(sessao);

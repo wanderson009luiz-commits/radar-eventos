@@ -1,7 +1,7 @@
 // Telas do site: carregando, login e lista. Só mexe na página; as regras ficam em js/regras.
-import { ordenarCatalogo } from '../regras/lista.js';
-import { cartao } from './cartao.js';
-import { el } from './dom.js';
+import { ordenarCatalogo } from '../regras/lista.js?v=dev';
+import { cartao } from './cartao.js?v=dev';
+import { el } from './dom.js?v=dev';
 
 const $ = (seletor) => document.querySelector(seletor);
 

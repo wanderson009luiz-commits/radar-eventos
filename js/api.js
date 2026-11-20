@@ -1,5 +1,5 @@
 // Cliente da função "eventos". Qualquer resposta estranha vira um ErroApi com tipo claro, nunca tela quebrada.
-import { API_URL } from './config.js';
+import { API_URL } from './config.js?v=dev';
 
 export class ErroApi extends Error {
   /** @param {'sessao'|'rede'|'servidor'|'formato'} tipo */

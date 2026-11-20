@@ -1,6 +1,6 @@
 // Regras da lista de eventos: o que aparece, em que ordem e o que cada cartão mostra (tudo texto puro).
-import { statusDe, faixaDatas, rotuloContagem } from './datas.js';
-import { cidadeUf, horarioTexto } from './formato.js';
+import { statusDe, faixaDatas, rotuloContagem } from './datas.js?v=dev';
+import { cidadeUf, horarioTexto } from './formato.js?v=dev';
 
 const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
