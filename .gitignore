@@ -1,0 +1,7 @@
+node_modules/
+e2e-prints/
+tests/e2e/shots/
+_site/
+graphify-out/
+.omc/
+.env
