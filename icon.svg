@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Radar de Eventos">
+  <rect width="512" height="512" fill="#0d0d0d"/>
+  <circle cx="256" cy="256" r="196" fill="#FFC107"/>
+  <g fill="none" stroke="#0d0d0d" stroke-linecap="round">
+    <circle cx="256" cy="256" r="150" stroke-width="6" opacity=".16"/>
+    <circle cx="256" cy="256" r="104" stroke-width="6" opacity=".16"/>
+    <path d="M256 256L396 140" stroke-width="10" opacity=".22"/>
+  </g>
+  <rect x="196" y="140" width="16" height="236" rx="8" fill="#0d0d0d"/>
+  <rect x="164" y="364" width="80" height="16" rx="8" fill="#0d0d0d"/>
+  <rect x="212" y="150" width="132" height="96" rx="8" fill="#0d0d0d"/>
+  <g fill="#FFC107">
+    <rect x="218" y="156" width="30" height="28"/>
+    <rect x="278" y="156" width="30" height="28"/>
+    <rect x="248" y="184" width="30" height="28"/>
+    <rect x="308" y="184" width="30" height="28"/>
+    <rect x="218" y="212" width="30" height="28"/>
+    <rect x="278" y="212" width="30" height="28"/>
+  </g>
+</svg>

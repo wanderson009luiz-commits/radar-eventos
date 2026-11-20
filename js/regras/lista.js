@@ -1,0 +1,72 @@
+// Regras da lista de eventos: o que aparece, em que ordem e o que cada cartão mostra (tudo texto puro).
+import { statusDe, faixaDatas, rotuloContagem } from './datas.js';
+import { cidadeUf, horarioTexto } from './formato.js';
+
+const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const ROTULO_CATEGORIA = { evento: 'Evento', encontro: 'Encontro', palestra: 'Palestra' };
+
+const fimOuInicio = (ev) => ev.data_fim || ev.data_inicio;
+
+/**
+ * datados: acontecendo e futuros, mais cancelado e adiado até a data original passar; o que passou fica de fora.
+ * Ordem: acontecendo primeiro (por data de fim), depois por data de início e nome.
+ * espera: itens sem data (lista de espera), por nome.
+ */
+export function ordenarCatalogo(catalogo, hoje) {
+  const datados = [];
+  const espera = [];
+  for (const ev of catalogo) {
+    const status = statusDe(ev, hoje);
+    if (status === 'sem_data') espera.push(ev);
+    else if (status === 'passou') continue;
+    else if ((status === 'cancelado' || status === 'adiado') && fimOuInicio(ev) < hoje) continue;
+    else datados.push({ ev, status });
+  }
+  const comparar = (a, b) => {
+    const rankA = a.status === 'acontecendo' ? 0 : 1;
+    const rankB = b.status === 'acontecendo' ? 0 : 1;
+    if (rankA !== rankB) return rankA - rankB;
+    const dataA = rankA === 0 ? fimOuInicio(a.ev) : a.ev.data_inicio;
+    const dataB = rankB === 0 ? fimOuInicio(b.ev) : b.ev.data_inicio;
+    if (dataA !== dataB) return dataA < dataB ? -1 : 1;
+    return a.ev.nome.localeCompare(b.ev.nome, 'pt-BR');
+  };
+  datados.sort(comparar);
+  espera.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return { datados: datados.map((d) => d.ev), espera };
+}
+
+/** Tudo o que o cartão mostra, já em texto. O desenho na tela usa só textContent. */
+export function dadosDoCartao(ev, hoje) {
+  const status = statusDe(ev, hoje);
+  const semData = status === 'sem_data';
+  const [, mes, dia] = semData ? [] : ev.data_inicio.split('-');
+  const selos = [
+    ev.data_confirmada
+      ? { tipo: 'confirmada', rotulo: 'Confirmada pelo organizador' }
+      : { tipo: 'nao_confirmada', rotulo: 'Não confirmada' },
+  ];
+  if (ev.fontes_divergem) selos.push({ tipo: 'divergem', rotulo: 'Datas divergem' });
+  const situacoes = {
+    cancelado: { tipo: 'cancelado', rotulo: 'Cancelado' },
+    adiado: { tipo: 'adiado', rotulo: 'Adiado' },
+    acontecendo: { tipo: 'acontecendo', rotulo: 'Acontecendo agora' },
+  };
+  return {
+    id: ev.id ?? ev.slug,
+    categoria: ev.categoria,
+    categoriaRotulo: ROTULO_CATEGORIA[ev.categoria] ?? ev.categoria,
+    nome: ev.nome,
+    dia: semData ? '—' : String(Number(dia)),
+    mes: semData ? 'SEM DATA' : MESES_ABREV[Number(mes) - 1],
+    datas: semData ? 'Sem data ainda' : faixaDatas(ev.data_inicio, ev.data_fim),
+    horario: horarioTexto(ev),
+    local: cidadeUf(ev),
+    preco: ev.preco_texto || (ev.gratuito ? 'Gratuito' : ''),
+    costuma: semData && ev.mes_costuma ? `Costuma ser em ${MESES_NOME[ev.mes_costuma - 1]}` : '',
+    selos,
+    situacao: situacoes[status] ?? null,
+    contagem: status === 'futuro' ? rotuloContagem(ev, hoje) : '',
+  };
+}
