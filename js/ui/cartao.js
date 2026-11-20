@@ -1,9 +1,11 @@
 // Cartão de um evento na lista.
 import { dadosDoCartao } from '../regras/lista.js?v=dev';
 import { el } from './dom.js?v=dev';
-import { distintivo, iconeAgenda } from './icones.js?v=dev';
+import { acoesDeAgenda } from './agenda.js?v=dev';
+import { distintivo } from './icones.js?v=dev';
 
-export function cartao(ev, hoje) {
+/** google: o serviço do Google Agenda (js/google.js) ou null; sem ele o botão só abre o editor do Google. */
+export function cartao(ev, hoje, google = null) {
   const c = dadosDoCartao(ev, hoje);
   return el('li', { class: c.agendaUrl ? 'card com-agenda' : 'card', 'data-slug': ev.slug },
     el('div', { class: 'card-data' }, el('span', { class: 'dia' }, c.dia), el('span', { class: 'mes' }, c.mes)),
@@ -19,11 +21,6 @@ export function cartao(ev, hoje) {
         c.contagem ? el('span', { class: 'contagem' }, c.contagem) : null,
       ),
     ),
-    // Abre o Google Agenda já preenchido; o texto visível "Add à agenda" faz parte do nome acessível.
-    c.agendaUrl
-      ? el('div', { class: 'card-acoes' },
-        el('a', { class: 'btn-agenda', href: c.agendaUrl, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Add à agenda: ${c.nome}` },
-          iconeAgenda(), el('span', {}, 'Add à agenda')))
-      : null,
+    c.agendaUrl ? acoesDeAgenda({ ev, nome: c.nome, linkEditor: c.agendaUrl, google }) : null,
   );
 }

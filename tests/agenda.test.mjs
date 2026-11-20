@@ -1,13 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { podeAdicionarNaAgenda, urlGoogleAgenda } from '../js/regras/agenda.js';
+import { planoDoEvento, podeAdicionarNaAgenda, urlGoogleAgenda } from '../js/regras/agenda.js';
 
 const seed = JSON.parse(readFileSync(new URL('../supabase/seed/dados-iniciais.json', import.meta.url), 'utf8'));
 const por = (slug) => seed.find((i) => i.slug === slug);
 const HOJE = '2026-11-20';
 const BASE = { nome: 'Encontro de Teste', categoria: 'encontro', uf: 'PE', cidade: 'Recife', data_confirmada: true };
 const params = (ev) => new URL(urlGoogleAgenda(ev)).searchParams;
+
+test('planoDoEvento: vários dias vira dia inteiro, com o fim no dia seguinte ao último', () => {
+  const p = planoDoEvento({ ...BASE, data_inicio: '2026-11-20', data_fim: '2026-11-22' });
+  assert.equal(p.titulo, 'Encontro de Teste');
+  assert.deepEqual(p.dia, { inicio: '2026-11-20', fimExclusivo: '2026-11-23' });
+  assert.equal(p.horario, null);
+  assert.equal(p.local, 'Recife - PE');
+  assert.match(p.descricao, /Radar de Eventos\.$/);
+});
+
+test('planoDoEvento: um dia com início e fim vira horário no fuso do evento, e só um dos dois (dia ou horário) existe', () => {
+  const p = planoDoEvento({ ...BASE, data_inicio: '2026-12-05', hora_inicio: '18:00', hora_fim: '22:30:00' });
+  assert.deepEqual(p.horario, { dia: '2026-12-05', de: '18:00:00', ate: '22:30:00', fuso: 'America/Sao_Paulo' });
+  assert.equal(p.dia, null);
+  assert.equal(planoDoEvento({ ...BASE, data_inicio: '2026-12-05', hora_inicio: '18:00', hora_fim: '22:30', fuso: 'America/Recife' }).horario.fuso, 'America/Recife');
+  assert.equal(planoDoEvento({ ...BASE, data_inicio: '2026-12-05', hora_inicio: '18:00', hora_fim: '22:30', fuso: 'x; drop table' }).horario.fuso, 'America/Sao_Paulo');
+  assert.equal(planoDoEvento({ ...BASE, data_inicio: '2026-12-05', hora_inicio: '25:00', hora_fim: '26:00' }).horario, null, 'hora impossível não vira horário');
+});
+
+test('planoDoEvento: título e descrição são os mesmos do link, e sem data válida o plano é null', () => {
+  const ev = { ...BASE, data_confirmada: false, fontes_divergem: true, data_inicio: '2026-12-05' };
+  const p = planoDoEvento(ev);
+  assert.equal(p.titulo, 'Encontro de Teste (data a confirmar)');
+  assert.equal(p.titulo, params(ev).get('text'));
+  assert.equal(p.descricao, params(ev).get('details'));
+  assert.equal(planoDoEvento({ ...BASE }), null);
+  assert.equal(planoDoEvento({ ...BASE, data_inicio: '2026-02-30' }), null);
+  assert.equal(planoDoEvento({ ...BASE, nome: '  ', data_inicio: '2026-12-05' }), null);
+});
 
 test('o link abre o Google Agenda na página de novo evento (ação TEMPLATE) e leva o nome', () => {
   const u = new URL(urlGoogleAgenda({ ...BASE, data_inicio: '2026-12-05' }));

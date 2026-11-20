@@ -1,20 +1,16 @@
 // Radar de Eventos: início do site. Login por e-mail e senha, depois a lista vinda da função "eventos".
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=dev';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GOOGLE_CLIENT_ID } from './config.js?v=dev';
 import { criarAuth, ErroAuth, validarCadastro } from './auth.js?v=dev';
 import { buscarDados, dadosValidos, ErroApi } from './api.js?v=dev';
+import { guardar } from './armazem.js?v=dev';
+import { criarGoogle } from './google.js?v=dev';
 import { hojeSP } from './regras/datas.js?v=dev';
+import { mensagemDoErro } from './regras/google.js?v=dev';
 import { avisar, definirSub, mensagemCarregando, mensagemLogin, mostrarTela, telaLista } from './ui/telas.js?v=dev';
 
 const VERSAO = 'dev';
 const CHAVE_CACHE = 'eventos:cache';
 const $ = (seletor) => document.querySelector(seletor);
-
-// Armazenamento que nunca quebra se o navegador bloquear.
-const guardar = {
-  ler(chave) { try { return localStorage.getItem(chave); } catch { return null; } },
-  gravar(chave, valor) { try { localStorage.setItem(chave, valor); } catch { /* sem armazenamento */ } },
-  apagar(chave) { try { localStorage.removeItem(chave); } catch { /* idem */ } },
-};
 
 function lerCache(usuarioId) {
   try {
@@ -29,7 +25,26 @@ let auth = null;
 let modo = 'entrar'; // 'entrar' | 'criar'
 let saindo = false; // true enquanto o próprio site encerra a sessão
 
+// Google Agenda: com o ID do cliente o botão salva direto; sem ele só abre o editor do Google.
+const google = criarGoogle({ clientId: GOOGLE_CLIENT_ID, redirectUri: new URL('google-retorno.html', document.baseURI).href, armazem: guardar });
+let retomada = null; // quando a pessoa volta do Google: { slug } salva aquele evento, { erro, slug } mostra o erro nele
+
+/** Depois de desenhar a lista: retoma o evento que a pessoa tocou antes de ir ao Google. Uma vez só. */
+function retomarGoogle() {
+  if (!retomada) return;
+  const { slug, erro } = retomada;
+  retomada = null;
+  const acoes = document.querySelector(`[data-slug="${CSS.escape(String(slug))}"] .card-acoes`);
+  if (!acoes) {
+    if (erro) avisar(mensagemDoErro(erro), { erro: true });
+    return;
+  }
+  acoes.scrollIntoView({ block: 'center' });
+  acoes.dispatchEvent(new CustomEvent(erro ? 'agenda:erro' : 'agenda:salvar', { detail: erro }));
+}
+
 async function encerrarSessao() {
+  google.limparToken(); // sair do app também esquece o acesso ao Google
   saindo = true;
   try {
     await auth.sair();
@@ -58,9 +73,10 @@ function pedirLogin(aviso = '') {
 }
 
 function desenhar(dados, { deCache = false } = {}) {
-  telaLista(dados, hojeSP(), VERSAO);
+  telaLista(dados, hojeSP(), VERSAO, google);
   definirSub(deCache ? 'dados salvos neste aparelho' : 'eventos, encontros e palestras de carro');
   mostrarTela('lista');
+  retomarGoogle();
 }
 
 async function carregar(sessao) {
@@ -149,6 +165,7 @@ async function iniciar() {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
   auth = criarAuth(sb);
+  if (google.configurado) retomada = google.consumirRetorno(); // se a pessoa acabou de voltar do Google
   $('#form-login').addEventListener('submit', enviarLogin);
   $('#btn-trocar-modo').addEventListener('click', () => definirModo(modo === 'entrar' ? 'criar' : 'entrar'));
   $('#btn-esqueci').addEventListener('click', esqueciSenha);

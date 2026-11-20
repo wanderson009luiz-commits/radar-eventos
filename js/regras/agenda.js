@@ -1,5 +1,6 @@
-// "Add à agenda": monta o link que abre o Google Agenda já preenchido com nome, data, local e descrição.
-// É só um link: nada sai do site para o nosso servidor. Datas em texto 'AAAA-MM-DD', sem new Date().
+// "Add à agenda": o plano do evento (nome, datas, local, descrição) e o link que abre o Google Agenda já preenchido.
+// O mesmo plano alimenta o salvamento direto pela API do Google (js/regras/google.js).
+// Datas em texto 'AAAA-MM-DD', sem new Date().
 import { somarDias, statusDe } from './datas.js?v=dev';
 import { horarioTexto, instagramUrl, linkSeguro } from './formato.js?v=dev';
 
@@ -9,38 +10,23 @@ const MAX_DESCRICAO = 900;
 const MAX_LINK = 4000;
 
 const compacta = (data) => data.replaceAll('-', '');
+const semDoisPontos = (hora) => hora.replaceAll(':', '');
 
-/** '18:00' ou '18:00:00' vira '180000'; texto fora do formato vira ''. */
-function horaCompacta(texto) {
+/** '18:00' ou '18:00:00' vira '18:00:00'; texto fora do formato ou hora impossível vira ''. */
+function horaComSegundos(texto) {
   const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(texto ?? '').trim());
   if (!m) return '';
   const h = Number(m[1]);
   const min = Number(m[2]);
   const s = Number(m[3] ?? 0);
   if (h > 23 || min > 59 || s > 59) return '';
-  return `${String(h).padStart(2, '0')}${m[2]}${String(s).padStart(2, '0')}`;
+  return `${String(h).padStart(2, '0')}:${m[2]}:${String(s).padStart(2, '0')}`;
 }
 
 /** Só aceita nome de fuso no formato do IANA ('America/Recife'); qualquer outra coisa cai no fuso padrão. */
 function fusoValido(fuso) {
   const f = String(fuso ?? '').trim();
   return /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(f) ? f : FUSO_PADRAO;
-}
-
-/**
- * Datas do pedido ao Google. Um dia com início e fim (fim depois do início) vira evento com horário.
- * O resto vira dia inteiro: o Google conta o fim de dia inteiro como exclusivo, então vale o dia seguinte ao último.
- * Vários dias com horário não viram um evento contínuo (seria 33 h no Recife Drift Show): o horário vai na descrição.
- */
-function datasDoPedido(ev) {
-  const inicio = somarDias(ev.data_inicio, 0); // lança RangeError se a data for inválida
-  const fim = ev.data_fim && ev.data_fim >= inicio ? somarDias(ev.data_fim, 0) : inicio;
-  const horaIni = horaCompacta(ev.hora_inicio);
-  const horaFim = horaCompacta(ev.hora_fim);
-  if (fim === inicio && horaIni && horaFim && horaFim > horaIni) {
-    return { dates: `${compacta(inicio)}T${horaIni}/${compacta(inicio)}T${horaFim}`, ctz: fusoValido(ev.fuso) };
-  }
-  return { dates: `${compacta(inicio)}/${compacta(somarDias(fim, 1))}`, ctz: null };
 }
 
 /** Corta por caractere (não por unidade UTF-16), para nunca partir um emoji ao meio. */
@@ -86,25 +72,56 @@ function localParaOMapa(ev) {
   return [endereco, lugar].filter(Boolean).join(', ');
 }
 
-/** Link do Google Agenda para o evento, ou null se não houver data válida (nunca lança: não pode quebrar a lista). */
-export function urlGoogleAgenda(ev) {
+/**
+ * O que vai para a agenda, em texto puro. Exatamente um entre `dia` e `horario` existe:
+ * - horario { dia, de, ate, fuso }: um dia com início e fim (fim depois do início);
+ * - dia { inicio, fimExclusivo }: o resto. O Google conta o fim de dia inteiro como exclusivo, então vale o dia
+ *   seguinte ao último. Vários dias com horário não viram um evento contínuo (seria 33 h no Recife Drift Show):
+ *   o horário vai na descrição.
+ * Devolve null se não houver nome ou data válida (nunca lança: não pode quebrar a lista).
+ */
+export function planoDoEvento(ev) {
   try {
     const nome = String(ev?.nome ?? '').trim();
     if (!nome || !ev.data_inicio) return null;
-    const { dates, ctz } = datasDoPedido(ev);
-    const local = localParaOMapa(ev);
+    const inicio = somarDias(ev.data_inicio, 0); // lança RangeError se a data for inválida
+    const fim = ev.data_fim && ev.data_fim >= inicio ? somarDias(ev.data_fim, 0) : inicio;
+    const de = horaComSegundos(ev.hora_inicio);
+    const ate = horaComSegundos(ev.hora_fim);
+    const comHorario = fim === inicio && Boolean(de) && Boolean(ate) && ate > de;
+    return {
+      titulo: ev.data_confirmada ? nome : `${nome} (data a confirmar)`,
+      descricao: descricao(ev),
+      local: localParaOMapa(ev),
+      dia: comHorario ? null : { inicio, fimExclusivo: somarDias(fim, 1) },
+      horario: comHorario ? { dia: inicio, de, ate, fuso: fusoValido(ev.fuso) } : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Link do Google Agenda para o evento, ou null se não houver data válida. */
+export function urlGoogleAgenda(ev) {
+  try {
+    const plano = planoDoEvento(ev);
+    if (!plano) return null;
+    const { dia, horario } = plano;
+    const dates = horario
+      ? `${compacta(horario.dia)}T${semDoisPontos(horario.de)}/${compacta(horario.dia)}T${semDoisPontos(horario.ate)}`
+      : `${compacta(dia.inicio)}/${compacta(dia.fimExclusivo)}`;
     const montar = (detalhes) => {
       const url = new URL(BASE);
       url.searchParams.set('action', 'TEMPLATE');
-      url.searchParams.set('text', ev.data_confirmada ? nome : `${nome} (data a confirmar)`);
+      url.searchParams.set('text', plano.titulo);
       url.searchParams.set('dates', dates);
-      if (ctz) url.searchParams.set('ctz', ctz);
+      if (horario) url.searchParams.set('ctz', horario.fuso);
       if (detalhes) url.searchParams.set('details', detalhes);
-      if (local) url.searchParams.set('location', local);
+      if (plano.local) url.searchParams.set('location', plano.local);
       return url.toString();
     };
     // Emoji e acento incham o link (um emoji vira 12 caracteres): passou do limite, encurta só a descrição, pelo fim.
-    let detalhes = descricao(ev);
+    let detalhes = plano.descricao;
     let link = montar(detalhes);
     while (link.length > MAX_LINK && detalhes) {
       detalhes = cortar(detalhes, Math.floor(Array.from(detalhes).length * 0.8));
@@ -116,8 +133,8 @@ export function urlGoogleAgenda(ev) {
   }
 }
 
-/** O botão só aparece para o que vai acontecer ou está acontecendo, e só se o link existe. */
+/** O botão só aparece para o que vai acontecer ou está acontecendo, e só se há plano válido. */
 export function podeAdicionarNaAgenda(ev, hoje) {
   const status = statusDe(ev, hoje);
-  return (status === 'futuro' || status === 'acontecendo') && urlGoogleAgenda(ev) !== null;
+  return (status === 'futuro' || status === 'acontecendo') && planoDoEvento(ev) !== null;
 }

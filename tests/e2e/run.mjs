@@ -13,7 +13,8 @@ const raiz = path.resolve(aqui, '../..');
 const pastaPrints = path.resolve(process.argv[2] || path.join(aqui, 'prints'));
 fs.mkdirSync(pastaPrints, { recursive: true });
 
-const ARQUIVOS = ['index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const ARQUIVOS = ['index.html', 'google-retorno.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CLIENTE_FALSO = 'cliente-falso-123.apps.googleusercontent.com';
 const PASTAS = ['css', 'js', 'fonts'];
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 
@@ -25,6 +26,14 @@ const servidor = http.createServer((req, res) => {
   if (!permitido || !arquivo.startsWith(raiz) || !fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()) {
     res.writeHead(404);
     res.end('nao encontrado');
+    return;
+  }
+  if (rel === 'js/config.js') {
+    // O teste decide se o Google está ligado, seja qual for o ID que está no arquivo: com o cookie teste_google=com
+    // vale um ID falso; sem ele, vazio (o botão só abre o editor do Google).
+    const ligar = /(?:^|;\s*)teste_google=com(?:;|$)/.test(req.headers.cookie ?? '');
+    res.writeHead(200, { 'content-type': TIPOS['.js'] });
+    res.end(fs.readFileSync(arquivo, 'utf8').replace(/GOOGLE_CLIENT_ID = '[^']*'/, `GOOGLE_CLIENT_ID = '${ligar ? CLIENTE_FALSO : ''}'`));
     return;
   }
   res.writeHead(200, { 'content-type': TIPOS[path.extname(arquivo)] || 'application/octet-stream' });
@@ -47,7 +56,43 @@ function check(condicao, mensagem) {
 
 const ERRO_ESPERADO = /Failed to load resource: the server responded with a status of (400|401)|net::ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/;
 
-async function abrir(nome, { viewport = CEL, api = {} } = {}) {
+const TOKEN_FALSO = 'ya29.token-falso-do-teste-123456789';
+const ESCOPO_GOOGLE = 'https://www.googleapis.com/auth/calendar.events';
+const LINK_EVENTO_FALSO = 'https://www.google.com/calendar/event?eid=evento-falso';
+const ok = (extra = {}) => ({ status: 200, corpo: { status: 'confirmed', htmlLink: LINK_EVENTO_FALSO, ...extra } });
+const erroApi = (status, reason) => ({ status, corpo: { error: { code: status, errors: [{ reason }] } } });
+
+/**
+ * Google falso: a tela de autorização devolve o token (ou a recusa, a falta de permissão, um state forjado) pela página
+ * de retorno, e a API do Calendar responde o que o cenário combinou (fila `respostas`; vazia = 200 com o evento).
+ */
+async function ligarGoogleFalso(context, { retorno = 'ok', estadoForjado = null, respostas = [] } = {}) {
+  const g = { autorizacoes: [], pedidos: [], respostas: [...respostas] };
+  await context.addCookies([{ name: 'teste_google', value: 'com', url: base }]);
+  await context.route('https://accounts.google.com/o/oauth2/v2/auth**', (route) => {
+    const u = new URL(route.request().url());
+    g.autorizacoes.push(Object.fromEntries(u.searchParams));
+    const state = estadoForjado ?? u.searchParams.get('state');
+    const fragmentos = {
+      ok: `access_token=${TOKEN_FALSO}&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(ESCOPO_GOOGLE)}&state=${state}`,
+      negar: `error=access_denied&state=${state}`,
+      sem_permissao: `access_token=${TOKEN_FALSO}&token_type=Bearer&expires_in=3599&scope=openid&state=${state}`,
+    };
+    return route.fulfill({ status: 302, headers: { location: `${u.searchParams.get('redirect_uri')}#${fragmentos[retorno]}` } });
+  });
+  await context.route('https://www.googleapis.com/calendar/v3/**', async (route) => {
+    const req = route.request();
+    const cors = { 'access-control-allow-origin': req.headers().origin ?? '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    g.pedidos.push({ metodo: req.method(), url: req.url(), auth: req.headers().authorization, corpo: req.postData() ? JSON.parse(req.postData()) : null });
+    const r = g.respostas.shift() ?? ok();
+    if (r === 'abortar') return route.abort('internetdisconnected');
+    return route.fulfill({ status: r.status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(r.corpo ?? {}) });
+  });
+  return g;
+}
+
+async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = null, erroEsperado = null } = {}) {
   const context = await navegador.newContext({ viewport, deviceScaleFactor: viewport.width < 500 ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   context.setDefaultTimeout(8000);
   await context.clock.setFixedTime(new Date(AGORA_FALSA));
@@ -90,13 +135,14 @@ async function abrir(nome, { viewport = CEL, api = {} } = {}) {
     problemas.push(`[${nome}] pedido inesperado ao Supabase falso: ${req.method()} ${url.pathname}`);
     return json(404, { erro: 'rota inesperada' });
   });
+  const google = configGoogle ? await ligarGoogleFalso(context, configGoogle) : null;
   const page = await context.newPage();
   page.on('pageerror', (e) => problemas.push(`[${nome}] pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !ERRO_ESPERADO.test(m.text())) problemas.push(`[${nome}] console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !ERRO_ESPERADO.test(m.text()) && !erroEsperado?.test(m.text())) problemas.push(`[${nome}] console: ${m.text()}`); });
   page.on('dialog', (d) => { problemas.push(`[${nome}] diálogo inesperado: ${d.message()}`); d.dismiss(); });
   page.on('response', (r) => { if (r.url().startsWith(base) && r.status() >= 400) problemas.push(`[${nome}] ${r.status()} ${r.url()}`); });
   await page.goto(`${base}index.html`);
-  return { page, context, estado };
+  return { page, context, estado, google };
 }
 
 const entrar = async (page, email = EMAIL, senha = SENHA) => {
@@ -293,6 +339,192 @@ try {
     const botao = page.locator('.btn-agenda').first();
     check((await botao.getAttribute('aria-label')) === `Add à agenda: ${perigoso.nome}`, 'o nome com HTML vai inteiro, como texto, no nome acessível do botão');
     check(new URL(await botao.getAttribute('href')).searchParams.get('text') === perigoso.nome, 'o nome com HTML chega inteiro, como texto, no link da agenda');
+    await context.close();
+  });
+
+  // ---------- Google Agenda: salvar direto, com avisos (Google falso, sem rede de verdade) ----------
+  const SLUG_GRAVATA = 'xxi-encontro-pernambucano-veiculos-antigos';
+  const SLUG_DRIFT = 'recife-drift-show-2026';
+  const cartaoDe = (page, slug) => page.locator(`[data-slug="${slug}"]`);
+  const tocarAgenda = (page, slug) => cartaoDe(page, slug).locator('.btn-agenda').click();
+  const esperarSalvo = (page, slug) => page.waitForSelector(`[data-slug="${slug}"] .btn-agenda.salvo`);
+  const esperarErro = (page, slug) => page.waitForSelector(`[data-slug="${slug}"] .agenda-estado.erro`);
+  const metodos = (google) => google.pedidos.map((p) => p.metodo).join(',');
+  const semRastroDoGoogle = async (page) => {
+    const guardado = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+    return !guardado.includes(TOKEN_FALSO) && !guardado.includes('google:');
+  };
+  const entrarNaLista = async (page) => { await entrar(page); await esperarLista(page); };
+
+  await cenario('Google ligado: vai ao Google, volta e salva com os avisos', async () => {
+    const { page, context, google } = await abrir('google-salvar', { google: {} });
+    await entrarNaLista(page);
+    check((await page.locator('button.btn-agenda').count()) === 8 && (await page.locator('a.btn-agenda').count()) === 0, 'com o Google ligado são 8 botões de verdade, não links');
+    await conferirTecnico(page, 'google lista');
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarSalvo(page, SLUG_GRAVATA);
+    check(google.autorizacoes.length === 1, 'foi ao Google uma vez');
+    const a = google.autorizacoes[0];
+    check(a.client_id === CLIENTE_FALSO && a.response_type === 'token' && a.scope === ESCOPO_GOOGLE && a.redirect_uri === `${base}google-retorno.html` && /^[0-9a-f]{32}$/.test(a.state), 'pediu o acesso certo (cliente, token, só eventos da agenda, endereço de retorno, state)');
+    const p = google.pedidos[0];
+    check(google.pedidos.length === 1 && p.metodo === 'POST' && p.url === 'https://www.googleapis.com/calendar/v3/calendars/primary/events' && p.auth === `Bearer ${TOKEN_FALSO}`, 'um POST na agenda principal, com o token');
+    check(/^radar[0-9a-f]{40}$/.test(p.corpo.id) && p.corpo.summary === 'XXI Encontro Pernambucano de Veículos Antigos (data a confirmar)', 'id estável e título com o aviso de data a confirmar');
+    check(p.corpo.start.date === '2026-11-20' && p.corpo.end.date === '2026-11-23', 'dia inteiro, com o fim no dia seguinte ao último');
+    check(JSON.stringify(p.corpo.reminders) === JSON.stringify({ useDefault: false, overrides: [{ method: 'popup', minutes: 3780 }, { method: 'popup', minutes: 900 }] }), 'avisos de 3 dias e de 1 dia antes, às 9h');
+    const marca = cartaoDe(page, SLUG_GRAVATA).locator('.btn-agenda.salvo');
+    check((await marca.textContent()).trim() === 'Na sua agenda ✓' && (await marca.getAttribute('href')) === LINK_EVENTO_FALSO, 'o botão vira "Na sua agenda ✓" e leva ao evento no Google');
+    check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)) === 'Avisos 3 dias e 1 dia antes, às 9h.', 'o cartão diz quando os avisos tocam');
+    check(new URL(page.url()).hash === '' && !page.url().includes('access_token'), 'o token não fica no endereço');
+    check(await semRastroDoGoogle(page), 'token e restos do fluxo não ficam guardados no navegador');
+    const caixa = await cartaoDe(page, SLUG_GRAVATA).boundingBox();
+    check(caixa.y + caixa.height > 0 && caixa.y < CEL.height, 'o cartão tocado está à vista depois da volta');
+    await conferirTecnico(page, 'google salvo');
+    await print(page, 'google-salvo-390');
+    // O segundo evento já tem acesso: salva direto, sem ir ao Google de novo.
+    const urlAntes = page.url();
+    await tocarAgenda(page, SLUG_DRIFT);
+    await esperarSalvo(page, SLUG_DRIFT);
+    check(google.autorizacoes.length === 1 && page.url() === urlAntes, 'o segundo evento salva direto, sem ir ao Google de novo');
+    check(google.pedidos.length === 2 && google.pedidos[1].corpo.id !== p.corpo.id && google.pedidos[1].corpo.summary === 'Recife Drift Show 2026', 'o segundo POST é de outro evento, com o título limpo (data confirmada)');
+    check((await page.locator('button.btn-agenda').count()) === 6 && (await page.locator('.btn-agenda.salvo').count()) === 2, 'dois salvos e seis ainda para tocar');
+    await context.close();
+  });
+
+  await cenario('Google ligado: evento de um dia com horário', async () => {
+    const comHorario = { ...catalogoDaSemente()[0], slug: 'com-horario', nome: 'Encontro com horário', data_inicio: '2026-12-05', data_fim: '2026-12-05', hora_inicio: '18:00', hora_fim: '22:30', data_confirmada: true };
+    const { page, context, google } = await abrir('google-horario', { google: {}, api: { dados: { status: 200, corpo: dadosFalsos([comHorario]) } } });
+    await entrarNaLista(page);
+    await tocarAgenda(page, 'com-horario');
+    await esperarSalvo(page, 'com-horario');
+    const c = google.pedidos[0].corpo;
+    check(c.start.dateTime === '2026-12-05T18:00:00' && c.start.timeZone === 'America/Sao_Paulo' && c.end.dateTime === '2026-12-05T22:30:00', 'início e fim com horário e fuso');
+    check(JSON.stringify(c.reminders.overrides) === JSON.stringify([{ method: 'popup', minutes: 4320 }, { method: 'popup', minutes: 1440 }]) && c.summary === 'Encontro com horário', 'avisos na hora do evento e título limpo');
+    check((await texto(page, '.agenda-estado')) === 'Avisos 3 dias e 1 dia antes, na hora do evento.', 'o cartão diz que os avisos tocam na hora do evento');
+    await context.close();
+  });
+
+  await cenario('Google ligado: o evento já estava na agenda (409)', async () => {
+    const { page, context, google } = await abrir('google-409', { google: { respostas: [erroApi(409, 'duplicate'), ok()] }, erroEsperado: /status of 409/ });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarSalvo(page, SLUG_GRAVATA);
+    check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)) === 'Já estava na sua agenda.', 'avisa que já estava na agenda');
+    check(metodos(google) === 'POST,GET', 'confere o evento existente sem alterar nada (POST e GET)');
+    await context.close();
+  });
+
+  await cenario('Google ligado: o evento tinha sido apagado da agenda (cancelled)', async () => {
+    const { page, context, google } = await abrir('google-cancelado', { google: { respostas: [erroApi(409, 'duplicate'), ok({ status: 'cancelled' }), ok()] }, erroEsperado: /status of 409/ });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarSalvo(page, SLUG_GRAVATA);
+    check(metodos(google) === 'POST,GET,PUT' && google.pedidos[2].corpo.status === 'confirmed' && JSON.stringify(google.pedidos[2].corpo) === JSON.stringify(google.pedidos[0].corpo), 'reativa o evento apagado com o mesmo corpo (POST, GET e PUT)');
+    check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)) === 'Avisos 3 dias e 1 dia antes, às 9h.', 'e mostra os avisos como em um evento novo');
+    await context.close();
+  });
+
+  await cenario('Google ligado: acesso recusado (401) renova uma vez e salva', async () => {
+    const { page, context, google } = await abrir('google-401', { google: { respostas: [erroApi(401, 'authError'), ok()] } });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarSalvo(page, SLUG_GRAVATA);
+    check(google.autorizacoes.length === 2 && metodos(google) === 'POST,POST', 'foi ao Google duas vezes (a segunda para renovar) e salvou');
+    check(await semRastroDoGoogle(page), 'nada do fluxo fica guardado, nem o aviso de renovação');
+    await context.close();
+  });
+
+  await cenario('Google ligado: 401 duas vezes para com erro e oferece o link do Google', async () => {
+    const { page, context, google } = await abrir('google-401-duas', { google: { respostas: [erroApi(401, 'authError'), erroApi(401, 'authError')] } });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarErro(page, SLUG_GRAVATA);
+    check(google.autorizacoes.length === 2, 'não entra em laço: foi ao Google só duas vezes');
+    const estado = await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`);
+    check(estado.includes('O Google não aceitou o acesso. Tente de novo.'), 'explica o erro em português');
+    check((await cartaoDe(page, SLUG_GRAVATA).locator('.agenda-estado a').getAttribute('href')).startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'), 'oferece "Abrir no Google Agenda" como saída');
+    check(await cartaoDe(page, SLUG_GRAVATA).locator('button.btn-agenda').isEnabled(), 'o botão volta a funcionar para tentar de novo');
+    await context.close();
+  });
+
+  await cenario('Google ligado: API do Calendar desligada no projeto (403)', async () => {
+    const { page, context, google } = await abrir('google-403', { google: { respostas: [erroApi(403, 'accessNotConfigured')] }, erroEsperado: /status of 403/ });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarErro(page, SLUG_GRAVATA);
+    check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)).includes('A Google Calendar API está desligada no projeto do Google Cloud.'), 'explica que a API está desligada');
+    check(google.autorizacoes.length === 1 && google.pedidos.length === 1, 'não volta ao Google por causa de 403');
+    await context.close();
+  });
+
+  await cenario('Google ligado: sem conexão com o Google', async () => {
+    const { page, context } = await abrir('google-rede', { google: { respostas: ['abortar'] } });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarErro(page, SLUG_GRAVATA);
+    check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)).includes('Sem conexão com o Google agora.'), 'explica que ficou sem conexão');
+    await context.close();
+  });
+
+  for (const [retorno, estadoForjado, mensagem] of [
+    ['negar', null, 'Você não autorizou o Google Agenda. Toque de novo para tentar.'],
+    ['sem_permissao', null, 'Faltou marcar a permissão da agenda no Google. Toque de novo e deixe a opção marcada.'],
+    ['ok', 'forjado1234', 'A resposta do Google não confere. Tente de novo.'],
+  ]) {
+    await cenario(`Google ligado: volta do Google com ${estadoForjado ? 'state forjado' : retorno}`, async () => {
+      const { page, context, google } = await abrir(`google-${retorno}`, { google: { retorno, estadoForjado } });
+      await entrarNaLista(page);
+      await tocarAgenda(page, SLUG_GRAVATA);
+      await esperarErro(page, SLUG_GRAVATA);
+      check((await texto(page, `[data-slug="${SLUG_GRAVATA}"] .agenda-estado`)).includes(mensagem), `mostra no cartão: ${mensagem}`);
+      check(google.pedidos.length === 0, 'nada é salvo');
+      check(await semRastroDoGoogle(page) && new URL(page.url()).hash === '', 'nenhum token guardado e nada no endereço');
+      check(await cartaoDe(page, SLUG_GRAVATA).locator('button.btn-agenda').isEnabled(), 'o botão volta a funcionar');
+      await context.close();
+    });
+  }
+
+  await cenario('Página de retorno do Google aberta sem ninguém ter pedido', async () => {
+    const { page, context } = await abrir('google-solto', { google: {} });
+    await entrarNaLista(page);
+    await page.goto(`${base}google-retorno.html#access_token=${TOKEN_FALSO}&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(ESCOPO_GOOGLE)}&state=abc`);
+    await esperarLista(page);
+    check(new URL(page.url()).hash === '' && (await semRastroDoGoogle(page)), 'o token solto não fica no endereço nem guardado');
+    check((await page.locator('.btn-agenda.salvo').count()) === 0 && (await page.locator('.agenda-estado:not(:empty)').count()) === 0, 'nada é salvo nem mostrado');
+    await context.close();
+  });
+
+  await cenario('Google ligado: erro no cartão em 320 px', async () => {
+    const { page, context } = await abrir('google-erro-320', { viewport: MINI, google: { respostas: [erroApi(403, 'accessNotConfigured')] }, erroEsperado: /status of 403/ });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarErro(page, SLUG_GRAVATA);
+    check(await semRolagemLateral(page), 'sem rolagem lateral com a mensagem de erro');
+    const dentro = await page.evaluate((slug) => {
+      const card = document.querySelector(`[data-slug="${slug}"]`).getBoundingClientRect();
+      const msg = document.querySelector(`[data-slug="${slug}"] .agenda-estado`).getBoundingClientRect();
+      return msg.left >= card.left && msg.right <= card.right;
+    }, SLUG_GRAVATA);
+    check(dentro, 'a mensagem cabe dentro do cartão');
+    await print(page, 'google-erro-320');
+    await context.close();
+  });
+
+  await cenario('Google ligado: salvo e com erro no desktop, o botão fica ao lado do evento', async () => {
+    const { page, context } = await abrir('google-desktop', { viewport: DESK, google: { respostas: [ok(), erroApi(403, 'accessNotConfigured')] }, erroEsperado: /status of 403/ });
+    await entrarNaLista(page);
+    await tocarAgenda(page, SLUG_GRAVATA);
+    await esperarSalvo(page, SLUG_GRAVATA);
+    await tocarAgenda(page, SLUG_DRIFT);
+    await esperarErro(page, SLUG_DRIFT);
+    check(await semRolagemLateral(page), 'desktop: sem rolagem lateral com os estados do Google');
+    const caixas = await page.evaluate((slugs) => slugs.map((slug) => {
+      const card = document.querySelector(`[data-slug="${slug}"]`).getBoundingClientRect();
+      const corpo = document.querySelector(`[data-slug="${slug}"] .card-corpo`).getBoundingClientRect();
+      const acoes = document.querySelector(`[data-slug="${slug}"] .card-acoes`).getBoundingClientRect();
+      return { aoLado: acoes.left >= corpo.right - 1, dentro: acoes.left >= card.left && acoes.right <= card.right && acoes.top >= card.top && acoes.bottom <= card.bottom };
+    }), [SLUG_GRAVATA, SLUG_DRIFT]);
+    check(caixas.every((c) => c.aoLado && c.dentro), 'desktop: nos dois estados (salvo e erro) o botão e a mensagem ficam ao lado do evento, dentro do cartão');
+    await print(page, 'google-estados-desktop');
     await context.close();
   });
 

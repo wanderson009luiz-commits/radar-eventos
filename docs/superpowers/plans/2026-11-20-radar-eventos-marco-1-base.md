@@ -18,6 +18,8 @@ Tasks 1 a 11 concluídas e commitadas, todas com o teste vermelho antes e verde 
 
 Depois do primeiro login (20/11/2026), o Wanderson viu a lista inteira, não conseguiu clicar em nada e cobrou o botão "Add à agenda" e o aviso de 2 a 3 dias antes. O botão (`js/regras/agenda.js`, testado em `tests/agenda.test.mjs` e no navegador) foi entregue na mesma hora, antes do marco 3 em que estava. O aviso ficou em duas partes: o Google Agenda avisa pela configuração de notificações dele (o link do Google não carrega horário de lembrete), e o aviso do próprio app, com "Quero ir" gravado no banco, é o próximo passo. O registro do administrador (passo 7 da Task 12) fica para quando o cadastro manual precisar dele.
 
+"Google com lembrete" (20/11/2026): o Wanderson escolheu salvar com um toque direto no Google Agenda, com avisos de 3 dias e 1 dia antes. O código está pronto e testado contra um Google falso (tela de autorização, página `google-retorno.html`, API do Calendar, e os erros 409, apagado, 401, 403, recusa, state forjado e sem rede), mas fica desligado até ele criar o projeto no Google Cloud e passar o ID do cliente (público). Veja [docs/google-agenda.md](../../google-agenda.md).
+
 Desvios do plano, com o motivo:
 - O teste de RLS pegou um defeito real (CHECK com NULL passa em silêncio): corrigido pela migration `20261120120050_eventos_corrige_checks.sql`.
 - Neste PC o `chrome.exe` completo do Playwright não inicia (configuração lado a lado); os testes usam o `chrome-headless-shell` (`scripts/chromium.mjs`). No CI o Playwright usa o navegador dele.

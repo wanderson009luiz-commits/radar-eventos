@@ -25,13 +25,16 @@ test('o site publicado leva só os arquivos do app', () => {
   const copia = /cp -r ([^\n]+?) _site\//.exec(yml);
   assert.ok(copia, 'comando cp não encontrado');
   const itens = copia[1].split(/\s+/).sort();
-  assert.deepEqual(itens, ['.nojekyll', 'apple-touch-icon.png', 'css', 'fonts', 'icon-192.png', 'icon-512.png', 'icon.svg', 'index.html', 'js', 'manifest.webmanifest']);
+  assert.deepEqual(itens, ['.nojekyll', 'apple-touch-icon.png', 'css', 'fonts', 'google-retorno.html', 'icon-192.png', 'icon-512.png', 'icon.svg', 'index.html', 'js', 'manifest.webmanifest']);
   for (const proibido of ['tests', 'supabase', 'docs', 'node_modules', 'scripts', 'e2e-prints', 'package.json']) assert.ok(!itens.includes(proibido), proibido);
 });
 
 test('o carimbo de versão troca ?v=dev e VERSAO e confere o resultado', () => {
   assert.match(yml, /V="\$\{GITHUB_SHA::7\}"/);
   assert.match(yml, /sed -i "s\/\?v=dev\/\?v=\$V\/g"/);
+  assert.match(yml, /sed -i "s\/\?v=dev\/\?v=\$V\/g" _site\/index\.html _site\/google-retorno\.html/, 'a página de retorno do Google também leva o carimbo');
+  assert.match(yml, /grep -q "\?v=\$V" _site\/google-retorno\.html/);
+  assert.match(yml, /_site\/index\.html _site\/google-retorno\.html _site\/css _site\/js/, 'a conferência final olha a página de retorno');
   assert.match(yml, /sed -i "s\/const VERSAO = 'dev';\/const VERSAO = '\$V';\/" _site\/js\/app\.js/);
   assert.match(yml, /grep -q "const VERSAO = '\$V';" _site\/js\/app\.js/);
   assert.match(yml, /! grep -rn "\?v=dev\\\|VERSAO = 'dev'"/);

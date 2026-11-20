@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONES } from '../js/ui/icones.js';
 
@@ -11,16 +11,56 @@ const ler = (arquivo) => readFileSync(caminho(arquivo), 'utf8');
 
 const CSP_ESPERADA =
   "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; " +
-  "connect-src https://vldiylyynkgprpfxyyej.supabase.co; manifest-src 'self'; worker-src 'self'; " +
+  "connect-src https://vldiylyynkgprpfxyyej.supabase.co https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; " +
   "base-uri 'self'; form-action 'none'; object-src 'none'";
 
+// A página de retorno do Google não fala com ninguém: só roda o script dela e guarda o resultado.
+const CSP_RETORNO =
+  "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
+
 const html = ler('index.html');
+const retorno = ler('google-retorno.html');
 const css = ler('css/app.css');
 
 test('a CSP do index.html é exatamente a do documento de design', () => {
   const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html);
   assert.ok(m, 'meta CSP não encontrada');
   assert.equal(m[1], CSP_ESPERADA);
+});
+
+test('google-retorno.html: CSP própria e estrita, sem script inline, sem recurso externo, e tudo que ela usa existe', () => {
+  const m = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(retorno);
+  assert.ok(m, 'meta CSP não encontrada');
+  assert.equal(m[1], CSP_RETORNO);
+  assert.match(retorno, /<meta name="referrer" content="no-referrer">/);
+  assert.match(retorno, /<meta name="robots" content="noindex">/);
+  for (const s of retorno.matchAll(/<script\b([^>]*)>/g)) assert.match(s[1], /\bsrc="/, `script inline: ${s[0]}`);
+  assert.doesNotMatch(retorno, /\sstyle\s*=/i);
+  for (const r of retorno.matchAll(/\b(?:src|href)="([^"#]+)"/g)) {
+    assert.doesNotMatch(r[1], /^(?:https?:)?\/\//, `recurso externo: ${r[1]}`);
+    assert.ok(existsSync(caminho(r[1].split('?')[0])), `faltando: ${r[1]}`);
+  }
+});
+
+test('config: o ID do cliente do Google é vazio ou tem o formato certo, e nenhum segredo do Google entra no repositório', () => {
+  const m = /GOOGLE_CLIENT_ID = '([^']*)'/.exec(ler('js/config.js'));
+  assert.ok(m, 'GOOGLE_CLIENT_ID não encontrado em js/config.js');
+  assert.match(m[1], /^(|\d+-[a-z0-9]+\.apps\.googleusercontent\.com)$/, 'ID do cliente fora do formato');
+  const ignorar = new Set(['node_modules', '.git', 'e2e-prints', '_site', 'graphify-out', '.omc']);
+  const segredo = /GOCSPX-[A-Za-z0-9_-]{10,}/; // prefixo do segredo do cliente OAuth do Google
+  let lidos = 0;
+  (function varrer(pasta) {
+    for (const e of readdirSync(pasta, { withFileTypes: true })) {
+      if (ignorar.has(e.name)) continue;
+      const completo = join(pasta, e.name);
+      if (e.isDirectory()) varrer(completo);
+      else if (/\.(js|mjs|html|css|md|json|yml|yaml|svg|txt|sql|ts)$/.test(e.name)) {
+        lidos++;
+        assert.doesNotMatch(readFileSync(completo, 'utf8'), segredo, `segredo do Google em ${completo}`);
+      }
+    }
+  })(raiz);
+  assert.ok(lidos > 40, `poucos arquivos varridos: ${lidos}`);
 });
 
 test('index.html: idioma, viewport, título, tema e manifesto', () => {

@@ -52,15 +52,16 @@ jobs:
       - name: Montar o site (só os arquivos da página)
         run: |
           mkdir -p _site
-          cp -r index.html manifest.webmanifest icon.svg icon-192.png icon-512.png apple-touch-icon.png .nojekyll css js fonts _site/
+          cp -r index.html google-retorno.html manifest.webmanifest icon.svg icon-192.png icon-512.png apple-touch-icon.png .nojekyll css js fonts _site/
           # cada publicação ganha um carimbo próprio: o navegador nunca mistura arquivo novo com antigo
           V="${GITHUB_SHA::7}"
-          sed -i "s/?v=dev/?v=$V/g" _site/index.html
+          sed -i "s/?v=dev/?v=$V/g" _site/index.html _site/google-retorno.html
           find _site/js -name '*.js' -not -path '*/vendor/*' -exec sed -i "s/?v=dev/?v=$V/g" {} +
           sed -i "s/const VERSAO = 'dev';/const VERSAO = '$V';/" _site/js/app.js
           grep -q "?v=$V" _site/index.html
+          grep -q "?v=$V" _site/google-retorno.html
           grep -q "const VERSAO = '$V';" _site/js/app.js
-          ! grep -rn "?v=dev\|VERSAO = 'dev'" _site/index.html _site/css _site/js --include=*.html --include=*.js --include=*.css --exclude-dir=vendor
+          ! grep -rn "?v=dev\|VERSAO = 'dev'" _site/index.html _site/google-retorno.html _site/css _site/js --include=*.html --include=*.js --include=*.css --exclude-dir=vendor
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

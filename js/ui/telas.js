@@ -43,17 +43,17 @@ export function mensagemLogin({ erro = '', info = '' } = {}) {
 }
 
 /** Desenha a lista inicial: itens com data (acontecendo primeiro) e a lista de espera. */
-export function telaLista(dados, hoje, versao) {
+export function telaLista(dados, hoje, versao, google = null) {
   const alvo = $('#lista-conteudo');
   alvo.replaceChildren();
   const { datados, espera } = ordenarCatalogo(dados.catalogo, hoje);
   if (!datados.length && !espera.length) {
     alvo.append(el('div', { class: 'vazio' }, 'Nada cadastrado ainda.'));
   } else {
-    if (datados.length) alvo.append(el('ul', { class: 'lista' }, datados.map((ev) => cartao(ev, hoje))));
+    if (datados.length) alvo.append(el('ul', { class: 'lista' }, datados.map((ev) => cartao(ev, hoje, google))));
     else alvo.append(el('div', { class: 'vazio' }, 'Nenhum evento com data por enquanto.'));
     if (espera.length) {
-      alvo.append(el('h2', { class: 'secao-titulo' }, 'Em espera'), el('ul', { class: 'lista' }, espera.map((ev) => cartao(ev, hoje))));
+      alvo.append(el('h2', { class: 'secao-titulo' }, 'Em espera'), el('ul', { class: 'lista' }, espera.map((ev) => cartao(ev, hoje, google))));
     }
   }
   $('#rodape').textContent = `Radar de Eventos · versão ${versao}`;

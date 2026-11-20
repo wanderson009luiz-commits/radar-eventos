@@ -11,7 +11,7 @@ Eventos, encontros e palestras **de carro**: onde, quando e quanto custa. Acompa
 - Site simples (JavaScript puro) publicado no GitHub Pages por GitHub Actions, só se os testes passarem.
 - Banco no Supabase, schema `eventos`, sem acesso pela API pública. A função `eventos` é a única porta.
 - Login por e-mail e senha.
-- "Add à agenda": cada evento com data (e que não esteja cancelado nem adiado) tem um botão que abre o Google Agenda já preenchido com nome, datas, local e descrição. É só um link, nada vai para o servidor. Evento sem confirmação leva "(data a confirmar)" no título. O link do Google não aceita horário de lembrete: quem define o aviso (por exemplo, 3 dias antes) é a configuração de notificações do próprio Google Agenda.
+- "Add à agenda": cada evento com data (e que não esteja cancelado nem adiado) tem um botão amarelo. Com o Google desligado ele abre o editor do Google Agenda já preenchido (o link do Google não aceita lembrete). Com o Google ligado (ID do cliente em `js/config.js`) ele salva direto na agenda, com avisos 3 dias e 1 dia antes. Evento sem confirmação leva "(data a confirmar)" no título. Como ligar, como funciona e o que cada erro significa: [docs/google-agenda.md](docs/google-agenda.md).
 - Publicar: `git push` na `main`. O GitHub Actions roda os testes e só publica se todos passarem. O site publicado leva só os arquivos do app, com o carimbo de versão (os 7 primeiros caracteres do commit) no lugar de `?v=dev`.
 
 ## Testes
