@@ -109,11 +109,12 @@ main { width: 100%; max-width: var(--coluna); margin: 0 auto; padding: 16px 16px
   max-width: var(--coluna);
   margin: 12px auto 0;
   padding: 10px 14px;
-  background: var(--surface-2);
-  border-left: 4px solid var(--amarelo);
-  border-radius: 8px;
+  background: rgba(255, 193, 7, 0.08);
+  border: 1px solid rgba(255, 193, 7, 0.45);
+  border-radius: 12px;
 }
-.aviso.erro { border-left-color: var(--vermelho); color: var(--text); }
+.aviso.erro { background: rgba(255, 107, 107, 0.08); border-color: rgba(255, 107, 107, 0.5); color: var(--text); }
+.aviso button { flex: none; white-space: nowrap; }
 
 /* ---------- lista e cartões ---------- */
 .lista { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }

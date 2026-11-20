@@ -108,7 +108,10 @@ const esperarLista = (page) => page.waitForSelector('#tela-lista:not([hidden]) .
 const texto = (page, seletor) => page.locator(seletor).first().textContent();
 const semRolagemLateral = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const alturasDosBotoes = (page) => page.$$eval('.btn, .btn-sec', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().height));
-const print = (page, nome) => page.screenshot({ path: path.join(pastaPrints, `${nome}.png`), fullPage: true });
+const print = async (page, nome) => {
+  await page.evaluate(() => window.scrollTo(0, 0)); // o cabeçalho é fixo: sem voltar ao topo ele sai deslocado no print
+  return page.screenshot({ path: path.join(pastaPrints, `${nome}.png`), fullPage: true });
+};
 
 async function conferirTecnico(page, nome) {
   const csp = await page.evaluate(() => window.__csp);
@@ -224,6 +227,8 @@ try {
     check((await texto(page, '#aviso')).includes('Sem conexão com o servidor agora. Mostrando os dados salvos.'), 'aviso de dados salvos');
     check((await page.locator('#tela-lista .card').count()) === 10, 'os 10 cartões salvos aparecem');
     check((await texto(page, '#sub')) === 'dados salvos neste aparelho', 'subtítulo diz que são dados salvos');
+    const alturaDoBotao = await page.locator('#aviso button').evaluate((b) => b.getBoundingClientRect().height);
+    check(alturaDoBotao <= 50, `o botão "Tentar de novo" cabe numa linha (${Math.round(alturaDoBotao)} px)`);
     await print(page, 'lista-offline-390');
     await context.close();
   });

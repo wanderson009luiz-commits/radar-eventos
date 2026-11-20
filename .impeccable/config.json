@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-20T08:10:31.301Z",
+        "reason": "user confirmed: resposta G4 ok em 20/11/2026 (Barlow Condensed nos titulos e Inter no texto), registrada no documento de design, secao 5"
+      }
+    ]
+  }
+}
