@@ -14,7 +14,7 @@
 
 ## Progresso (20/11/2026)
 
-Tasks 1 a 11 concluídas e commitadas, todas com o teste vermelho antes e verde depois. Falta a Task 12 (publicar), que espera o ok dele nos prints e o login do `gh`. Banco (`eventos_schema`, `eventos_corrige_checks`, `eventos_dados_iniciais`) e função `eventos` (versão 1) já estão no Supabase e foram testados ao vivo.
+Tasks 1 a 11 concluídas e commitadas, todas com o teste vermelho antes e verde depois. Task 12: passos 1 a 5 feitos em 20/11/2026 (ele aprovou os prints, push na `main`, run verde nos dois jobs, site conferido no ar com a versão `49f0e97`). Faltam o passo 6 (ele entrar no site com a conta do Aporte+) e o 7 (registrar o administrador depois do login dele). Banco (`eventos_schema`, `eventos_corrige_checks`, `eventos_dados_iniciais`) e função `eventos` (versão 1) estão no Supabase e foram testados ao vivo.
 
 Desvios do plano, com o motivo:
 - O teste de RLS pegou um defeito real (CHECK com NULL passa em silêncio): corrigido pela migration `20261120120050_eventos_corrige_checks.sql`.
@@ -22,6 +22,7 @@ Desvios do plano, com o motivo:
 - O CI usa `playwright-core` (já nas dependências) em vez de instalar `playwright` à parte.
 - Todo import local do site leva `?v=dev` (testado em `tests/workflow.test.mjs`), para o carimbo de versão cobrir o grafo inteiro.
 - O cartão ganhou `dia`, `mes` e `costuma` (mês em que a lista de espera costuma acontecer).
+- O painel do navegador do app mostra um erro 404 sem endereço no console. Ele aparece em qualquer página, até numa página mínima local com ícone declarado (testado), então vem do painel e não do site. No site publicado, a rede, o Resource Timing e um navegador de teste (Playwright, contra o endereço do Pages) não mostram erro, falha de rede nem aviso de CSP.
 
 ## Global Constraints
 
@@ -516,11 +517,11 @@ test('dadosDoCartao: evento no exterior sem UF não quebra (Stuttgart, DE)', ...
 **Interfaces:**
 - Consumes: `gh` logado (o Wanderson roda `gh auth login`), todas as tasks anteriores.
 
-- [ ] **Step 1:** `gh auth status` deve mostrar o login com o escopo `workflow`. Se não, pedir que ele conclua o login no Terminal.
-- [ ] **Step 2:** `gh repo view wanderson009luiz-commits/radar-eventos`. Se der 404 (aprovado por ele em 20/11/2026): `gh repo create wanderson009luiz-commits/radar-eventos --public --description "Radar de Eventos: eventos, encontros e palestras de carro"` e `gh api -X POST repos/wanderson009luiz-commits/radar-eventos/pages -f build_type=workflow` (se já existir, `PUT`; se a API recusar antes do primeiro push, ligar depois do push).
-- [ ] **Step 3:** `git remote add origin https://github.com/wanderson009luiz-commits/radar-eventos.git` e `git push -u origin main`.
-- [ ] **Step 4:** `gh run watch --exit-status`. Expected: os dois jobs verdes. Se falhar: ler o log, corrigir com teste, novo push.
-- [ ] **Step 5: Conferir o site no ar** (navegador do app): `https://wanderson009luiz-commits.github.io/radar-eventos/` carrega; a versão no rodapé é o SHA de 7 caracteres do commit; console limpo; nenhum arquivo com status 400 ou mais; fontes carregadas. `GET /functions/v1/eventos/saude` responde 200.
+- [x] **Step 1:** `gh auth status` deve mostrar o login com o escopo `workflow`. Se não, pedir que ele conclua o login no Terminal.
+- [x] **Step 2:** `gh repo view wanderson009luiz-commits/radar-eventos`. Se der 404 (aprovado por ele em 20/11/2026): `gh repo create wanderson009luiz-commits/radar-eventos --public --description "Radar de Eventos: eventos, encontros e palestras de carro"` e `gh api -X POST repos/wanderson009luiz-commits/radar-eventos/pages -f build_type=workflow` (se já existir, `PUT`; se a API recusar antes do primeiro push, ligar depois do push).
+- [x] **Step 3:** `git remote add origin https://github.com/wanderson009luiz-commits/radar-eventos.git` e `git push -u origin main`.
+- [x] **Step 4:** `gh run watch --exit-status`. Expected: os dois jobs verdes. Se falhar: ler o log, corrigir com teste, novo push. Feito: run `44726072415` verde. Aviso sem efeito: as ações `checkout`, `setup-node` e `upload-artifact` ainda declaram Node 20 e o GitHub as roda em Node 24.
+- [x] **Step 5: Conferir o site no ar** (navegador do app): `https://wanderson009luiz-commits.github.io/radar-eventos/` carrega; a versão no rodapé é o SHA de 7 caracteres do commit; console limpo; nenhum arquivo com status 400 ou mais; fontes carregadas. `GET /functions/v1/eventos/saude` responde 200. Feito em 20/11/2026: 29 arquivos do site com 200 e nenhum arquivo interno publicado (`package.json`, `tests`, `supabase`, `docs`, `scripts`, `.github` e `README.md` dão 404); `?v=49f0e97` em todos os imports e `VERSAO = '49f0e97'`; fontes Barlow Condensed 700, Inter 400 e Inter 600 carregadas; sem rolagem lateral; `/saude` dá 200 com CORS só para o site; `/dados` sem token dá 401. O rodapé com a versão só aparece depois do login, porque fica na tela da lista.
 - [ ] **Step 6:** Guiar o Wanderson: adicionar a URL do site em Authentication → URL Configuration → Redirect URLs do Supabase; entrar no site com a conta do Aporte+ e ver a lista.
 - [ ] **Step 7:** Depois do primeiro login dele, achar o `id` do usuário com `last_sign_in_at` mais recente (sem listar e-mails), confirmar com ele e inserir em `eventos.admins`.
 - [ ] **Step 8:** Atualizar README e checkboxes; commit `docs: marco 1 publicado` e push. Resultado final no chat: o que mudou, o que ele precisa fazer, testes e conferência no ar.
