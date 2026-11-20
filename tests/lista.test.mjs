@@ -82,6 +82,19 @@ test('dadosDoCartao: evento no exterior sem UF e sem data de fim não quebra', (
   assert.equal(c.contagem, 'faltam 20 dias');
 });
 
+test('dadosDoCartao: agendaUrl só existe para o que vai acontecer ou está acontecendo', () => {
+  const drift = dadosDoCartao(por('recife-drift-show-2026'), HOJE);
+  assert.match(drift.agendaUrl, /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
+  assert.equal(new URL(drift.agendaUrl).searchParams.get('dates'), '20261128/20261130');
+  const acontecendo = dadosDoCartao(por('xxi-encontro-pernambucano-veiculos-antigos'), HOJE);
+  assert.equal(new URL(acontecendo.agendaUrl).searchParams.get('dates'), '20261120/20261123');
+  assert.equal(dadosDoCartao(por('congresso-brasileiro-do-mecanico-10'), HOJE).agendaUrl, null);
+  const base = { slug: 'x', nome: 'Show', categoria: 'evento', uf: 'PE', cidade: 'Recife', data_inicio: '2026-12-01' };
+  assert.equal(dadosDoCartao({ ...base, situacao_manual: 'cancelado' }, HOJE).agendaUrl, null);
+  assert.equal(dadosDoCartao({ ...base, situacao_manual: 'adiado' }, HOJE).agendaUrl, null);
+  assert.ok(dadosDoCartao(base, HOJE).agendaUrl);
+});
+
 test('dadosDoCartao: gratuito, cancelado e nome com HTML ficam como texto puro', () => {
   const c = dadosDoCartao({ slug: 'h', nome: '<img src=x onerror=alert(1)> 🏁', categoria: 'palestra', uf: 'PE', data_inicio: '2026-12-01', gratuito: true, preco_texto: null, situacao_manual: 'cancelado' }, HOJE);
   assert.equal(c.nome, '<img src=x onerror=alert(1)> 🏁');

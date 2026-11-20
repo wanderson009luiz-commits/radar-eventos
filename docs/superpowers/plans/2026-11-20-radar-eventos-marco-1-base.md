@@ -16,6 +16,8 @@
 
 Tasks 1 a 11 concluídas e commitadas, todas com o teste vermelho antes e verde depois. Task 12: passos 1 a 5 feitos em 20/11/2026 (ele aprovou os prints, push na `main`, run verde nos dois jobs, site conferido no ar com a versão `49f0e97`). Faltam o passo 6 (ele entrar no site com a conta do Aporte+) e o 7 (registrar o administrador depois do login dele). Banco (`eventos_schema`, `eventos_corrige_checks`, `eventos_dados_iniciais`) e função `eventos` (versão 1) estão no Supabase e foram testados ao vivo.
 
+Depois do primeiro login (20/11/2026), o Wanderson viu a lista inteira, não conseguiu clicar em nada e cobrou o botão "Add à agenda" e o aviso de 2 a 3 dias antes. O botão (`js/regras/agenda.js`, testado em `tests/agenda.test.mjs` e no navegador) foi entregue na mesma hora, antes do marco 3 em que estava. O aviso ficou em duas partes: o Google Agenda avisa pela configuração de notificações dele (o link do Google não carrega horário de lembrete), e o aviso do próprio app, com "Quero ir" gravado no banco, é o próximo passo. O registro do administrador (passo 7 da Task 12) fica para quando o cadastro manual precisar dele.
+
 Desvios do plano, com o motivo:
 - O teste de RLS pegou um defeito real (CHECK com NULL passa em silêncio): corrigido pela migration `20261120120050_eventos_corrige_checks.sql`.
 - Neste PC o `chrome.exe` completo do Playwright não inicia (configuração lado a lado); os testes usam o `chrome-headless-shell` (`scripts/chromium.mjs`). No CI o Playwright usa o navegador dele.

@@ -107,7 +107,7 @@ const entrar = async (page, email = EMAIL, senha = SENHA) => {
 const esperarLista = (page) => page.waitForSelector('#tela-lista:not([hidden]) .card');
 const texto = (page, seletor) => page.locator(seletor).first().textContent();
 const semRolagemLateral = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const alturasDosBotoes = (page) => page.$$eval('.btn, .btn-sec', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().height));
+const alturasDosBotoes = (page) => page.$$eval('.btn, .btn-sec, .btn-agenda', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().height));
 const print = async (page, nome) => {
   await page.evaluate(() => window.scrollTo(0, 0)); // o cabeçalho é fixo: sem voltar ao topo ele sai deslocado no print
   return page.screenshot({ path: path.join(pastaPrints, `${nome}.png`), fullPage: true });
@@ -165,6 +165,22 @@ try {
       check((await page.locator('.selo.divergem').count()) === 1, `${rotulo}: 1 com "Datas divergem"`);
       check((await page.locator('.selo.confirmada').count()) === 2, `${rotulo}: 2 confirmados pelo organizador`);
       check((await page.locator('.distintivo svg').count()) === 10, `${rotulo}: ícone de categoria em todos os cartões`);
+      const botoesAgenda = page.locator('.btn-agenda');
+      check((await botoesAgenda.count()) === 8, `${rotulo}: 8 botões "Add à agenda", um por evento com data`);
+      check((await page.locator('#lista-conteudo > ul.lista').nth(1).locator('.btn-agenda').count()) === 0, `${rotulo}: os itens em espera não têm o botão`);
+      const links = await botoesAgenda.evaluateAll((els) => els.map((a) => ({ href: a.href, alvo: a.target, rel: a.rel, texto: a.textContent.trim() })));
+      check(links.every((l) => l.href.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE&') && l.alvo === '_blank' && l.rel.includes('noopener') && l.rel.includes('noreferrer') && l.texto === 'Add à agenda'), `${rotulo}: todos os botões levam ao Google Agenda, abrem em outra aba e dizem "Add à agenda"`);
+      const primeiroLink = new URL(links[0].href).searchParams;
+      check(primeiroLink.get('text') === '18º Encontro Nordestino de Fusca (data a confirmar)' && primeiroLink.get('dates') === '20261120/20261123', `${rotulo}: o primeiro botão leva o nome, com o aviso de data a confirmar, e as datas certas`);
+      const posicao = await page.evaluate(() => {
+        const card = document.querySelector('.card.com-agenda');
+        const corpo = card.querySelector('.card-corpo').getBoundingClientRect();
+        const botao = card.querySelector('.btn-agenda').getBoundingClientRect();
+        const caixa = card.getBoundingClientRect();
+        return { aoLado: botao.left >= corpo.right - 1, abaixo: botao.top >= corpo.bottom - 1, dentro: botao.top >= caixa.top && botao.bottom <= caixa.bottom && botao.right <= caixa.right && botao.left >= caixa.left };
+      });
+      if (rotulo === 'desktop') check(posicao.aoLado && posicao.dentro, 'desktop: o botão fica ao lado do evento, dentro do cartão');
+      else check(posicao.abaixo && posicao.dentro, `${rotulo}: o botão fica abaixo do texto, dentro do cartão`);
       check(await page.locator('#btn-sair').isVisible(), `${rotulo}: botão Sair aparece na lista`);
       check((await texto(page, '#rodape')).includes('versão dev'), `${rotulo}: rodapé com a versão`);
       await conferirTecnico(page, `${rotulo} lista`);
@@ -172,6 +188,13 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: path.join(pastaPrints, `lista-${rotulo}-topo.png`) });
       if (rotulo === '390') {
+        // O Google é falso: o teste só confere que o clique abre a aba certa, sem sair do site.
+        await context.route('https://calendar.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Google Agenda (falso)</title>' }));
+        const [aba] = await Promise.all([context.waitForEvent('page'), botoesAgenda.first().click()]);
+        await aba.waitForLoadState();
+        check(aba.url().startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'), '390: clicar em "Add à agenda" abre o Google Agenda em outra aba');
+        check((await page.locator('#tela-lista').isVisible()) && page.url().startsWith(base), '390: a lista continua aberta na aba original');
+        await aba.close();
         await page.click('#btn-sair');
         await page.waitForSelector('#tela-login:not([hidden])');
         check((await page.evaluate(() => localStorage.getItem('eventos:cache'))) === null, 'Sair apaga os dados salvos');
@@ -267,6 +290,9 @@ try {
     check((await texto(page, '.card h3')) === perigoso.nome, 'o nome aparece como texto puro');
     check((await page.locator('img[src="x"]').count()) === 0 && (await page.locator('.card b').count()) === 0, 'nenhum elemento foi criado a partir do nome');
     check(!(await page.evaluate(() => window.__alertou)), 'nenhum alerta foi disparado');
+    const botao = page.locator('.btn-agenda').first();
+    check((await botao.getAttribute('aria-label')) === `Add à agenda: ${perigoso.nome}`, 'o nome com HTML vai inteiro, como texto, no nome acessível do botão');
+    check(new URL(await botao.getAttribute('href')).searchParams.get('text') === perigoso.nome, 'o nome com HTML chega inteiro, como texto, no link da agenda');
     await context.close();
   });
 

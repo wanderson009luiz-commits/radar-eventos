@@ -30,12 +30,29 @@ export const ICONES = Object.freeze({
   ],
 });
 
+// Calendário com sinal de mais, do botão "Add à agenda".
+const ICONE_AGENDA = Object.freeze([
+  { tag: 'rect', attrs: { x: 3.5, y: 5, width: 17, height: 15.5, rx: 2.5 } },
+  { tag: 'path', attrs: { d: 'M3.5 10h17' } },
+  { tag: 'path', attrs: { d: 'M8 3v4M16 3v4' } },
+  { tag: 'path', attrs: { d: 'M12 12.7v5.2M9.4 15.3h5.2' } },
+]);
+
 const NS = 'http://www.w3.org/2000/svg';
 
 /** SVG do ícone da categoria ('evento' | 'encontro' | 'palestra'). Usa a cor do texto (currentColor). */
 export function icone(nome) {
   const formas = ICONES[nome];
   if (!formas) throw new RangeError(`ícone desconhecido: ${nome}`);
+  return desenhar(formas);
+}
+
+/** SVG do calendário com mais, na cor do texto. */
+export function iconeAgenda() {
+  return desenhar(ICONE_AGENDA);
+}
+
+function desenhar(formas) {
   const svg = document.createElementNS(NS, 'svg');
   const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' };
   for (const [k, v] of Object.entries(base)) svg.setAttribute(k, String(v));
