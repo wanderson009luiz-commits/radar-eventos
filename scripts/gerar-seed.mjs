@@ -1,4 +1,4 @@
-// Gera a migration dos dados iniciais a partir de supabase/seed/dados-iniciais.json.
+// Gera as migrations de dados (os dados iniciais e os lotes de coleta) a partir dos JSON em supabase/seed.
 // Uso: node scripts/gerar-seed.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -8,7 +8,12 @@ const COLUNAS = [
   'hora_fim', 'obs_horario', 'fuso', 'pais', 'uf', 'cidade', 'cidade_ibge', 'local_endereco',
   'preco_texto', 'gratuito', 'link_oficial', 'link_ingresso', 'instagram', 'data_confirmada',
   'confirmada_fonte', 'confirmada_em', 'fontes_divergem', 'situacao_manual', 'mes_costuma',
-  'monitorar_url', 'nota_catalogo', 'checado_em',
+  'monitorar_url', 'nota_catalogo', 'checado_em', 'origem',
+];
+
+export const LOTES = [
+  { json: 'supabase/seed/dados-iniciais.json', sql: 'supabase/migrations/20261120120100_eventos_dados_iniciais.sql' },
+  { json: 'supabase/seed/eventos-2026-12-25.json', sql: 'supabase/migrations/20261225171500_eventos_coleta_2026_12_25.sql' },
 ];
 
 function literal(valor) {
@@ -24,9 +29,9 @@ function literal(valor) {
 }
 
 /** Itens do JSON -> texto da migration (insere só o que ainda não existe; seguro para rodar de novo). */
-export function gerarSql(itens) {
+export function gerarSql(itens, arquivo = LOTES[0].json) {
   const linhas = [
-    '-- Gerado por scripts/gerar-seed.mjs a partir de supabase/seed/dados-iniciais.json. Não edite à mão.',
+    `-- Gerado por scripts/gerar-seed.mjs a partir de ${arquivo}. Não edite à mão.`,
     '-- Seguro para rodar de novo: itens que já existem (mesmo slug) são ignorados.',
     '',
   ];
@@ -50,7 +55,9 @@ export function gerarSql(itens) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const raiz = new URL('../', import.meta.url);
-  const itens = JSON.parse(readFileSync(new URL('supabase/seed/dados-iniciais.json', raiz), 'utf8'));
-  writeFileSync(new URL('supabase/migrations/20261120120100_eventos_dados_iniciais.sql', raiz), gerarSql(itens), 'utf8');
-  console.log(`migration gerada com ${itens.length} itens`);
+  for (const lote of LOTES) {
+    const itens = JSON.parse(readFileSync(new URL(lote.json, raiz), 'utf8'));
+    writeFileSync(new URL(lote.sql, raiz), gerarSql(itens, lote.json), 'utf8');
+    console.log(`${lote.sql}: ${itens.length} itens`);
+  }
 }

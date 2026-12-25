@@ -211,6 +211,11 @@ try {
       check((await page.locator('.selo.divergem').count()) === 1, `${rotulo}: 1 com "Datas divergem"`);
       check((await page.locator('.selo.confirmada').count()) === 2, `${rotulo}: 2 confirmados pelo organizador`);
       check((await page.locator('.distintivo svg').count()) === 10, `${rotulo}: ícone de categoria em todos os cartões`);
+      const perfis = page.locator('.meta.links a[href^="https://www.instagram.com/"]');
+      check((await perfis.count()) === 3, `${rotulo}: 3 cartões com o Instagram do organizador`);
+      check((await page.locator('.meta.links a', { hasText: 'Site oficial' }).count()) === 4, `${rotulo}: 4 com link do site oficial`);
+      const links_ = await page.locator('.meta.links a').evaluateAll((els) => els.map((a) => ({ alvo: a.target, rel: a.rel, alto: a.getBoundingClientRect().height })));
+      check(links_.every((l) => l.alvo === '_blank' && l.rel.includes('noopener') && l.alto >= 43.9), `${rotulo}: links abrem em outra aba e têm 44 px de toque`);
       const botoesAgenda = page.locator('.btn-agenda');
       check((await botoesAgenda.count()) === 8, `${rotulo}: 8 botões "Add à agenda", um por evento com data`);
       check((await page.locator('#lista-conteudo > ul.lista').nth(1).locator('.btn-agenda').count()) === 0, `${rotulo}: os itens em espera não têm o botão`);

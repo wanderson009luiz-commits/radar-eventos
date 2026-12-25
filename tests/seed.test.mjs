@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statusDe, somarDias } from '../js/regras/datas.js';
 import { conteudoProibido } from '../js/regras/filtros.js';
-import { gerarSql } from '../scripts/gerar-seed.mjs';
+import { gerarSql, LOTES } from '../scripts/gerar-seed.mjs';
 
 const raiz = new URL('../', import.meta.url);
 const ler = (arquivo) => readFileSync(new URL(arquivo, raiz), 'utf8');
 const itens = JSON.parse(ler('supabase/seed/dados-iniciais.json'));
+const lotes = LOTES.map((l) => ({ ...l, itens: JSON.parse(ler(l.json)) }));
+const todos = lotes.flatMap((l) => l.itens);
 const UFS = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
 
 test('são 10 itens: 3 eventos, 5 encontros e 2 palestras em espera', () => {
@@ -17,17 +19,31 @@ test('são 10 itens: 3 eventos, 5 encontros e 2 palestras em espera', () => {
   assert.deepEqual(contagem, { evento: 3, encontro: 5, palestra: 2 });
 });
 
-test('nenhum item é proibido (nome, nota e tags)', () => {
-  for (const i of itens) {
+test('nenhum item é proibido (nome, nota, local e tags), em todos os lotes', () => {
+  for (const i of todos) {
     const texto = [i.nome, i.nota_catalogo, i.local_endereco, ...(i.tags ?? [])].join(' ');
     assert.deepEqual(conteudoProibido(texto), { proibido: false, motivo: null }, i.slug);
   }
 });
 
-test('campos válidos: slug único, datas, UF, links https, instagram e sem telefone', () => {
+test('itens de coleta: origem marcada, data da checagem e pelo menos uma fonte https', () => {
+  for (const lote of lotes.slice(1)) {
+    for (const i of lote.itens) {
+      assert.equal(i.origem, 'coleta', i.slug);
+      assert.match(i.checado_em, /^\d{4}-\d{2}-\d{2}$/, i.slug);
+      assert.ok((i.fontes ?? []).length >= 1, `sem fonte: ${i.slug}`);
+    }
+  }
+});
+
+test('campos válidos: slug único, datas, UF, links https, instagram, tamanhos do banco e sem telefone', () => {
   const slugs = new Set();
-  for (const i of itens) {
+  for (const i of todos) {
     assert.match(i.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(i.nome.length >= 3 && i.nome.length <= 160, i.slug);
+    assert.ok((i.cidade ?? '').length <= 80 && (i.local_endereco ?? '').length <= 200, i.slug);
+    assert.ok((i.obs_horario ?? '').length <= 80 && (i.nota_catalogo ?? '').length <= 500, i.slug);
+    if (i.mes_costuma !== undefined) assert.ok(i.mes_costuma >= 1 && i.mes_costuma <= 12, i.slug);
     assert.ok(!slugs.has(i.slug), `slug repetido: ${i.slug}`);
     slugs.add(i.slug);
     assert.ok(['evento', 'encontro', 'palestra'].includes(i.categoria), i.slug);
@@ -80,7 +96,8 @@ test('gerarSql escapa aspas, converte datas e recusa campo desconhecido', () => 
   assert.throws(() => gerarSql([{ slug: 'x', nomee: 'typo' }]), /campo desconhecido/);
 });
 
-test('a migration gerada está em dia com o JSON', () => {
-  const arquivo = ler('supabase/migrations/20261120120100_eventos_dados_iniciais.sql').replace(/\r\n/g, '\n');
-  assert.equal(arquivo, gerarSql(itens));
+test('as migrations geradas estão em dia com os JSON', () => {
+  for (const lote of lotes) {
+    assert.equal(ler(lote.sql).replace(/\r\n/g, '\n'), gerarSql(lote.itens, lote.json), lote.sql);
+  }
 });

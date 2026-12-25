@@ -15,6 +15,12 @@ export function cartao(ev, hoje, google = null) {
       el('p', { class: 'meta' }, el('strong', {}, c.datas), c.horario ? ` · ${c.horario}` : ''),
       el('p', { class: 'meta' }, c.local, c.preco ? ` · ${c.preco}` : ''),
       c.costuma ? el('p', { class: 'meta' }, c.costuma) : null,
+      // Um toque para o perfil do organizador (confirmar data, ver fotos) e para o site oficial.
+      c.instagram || c.site
+        ? el('p', { class: 'meta links' },
+          c.instagram ? el('a', { href: c.instagram.url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Instagram ${c.instagram.rotulo}` }, `Instagram ${c.instagram.rotulo}`) : null,
+          c.site ? el('a', { href: c.site, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Site oficial: ${c.nome}` }, 'Site oficial') : null)
+        : null,
       el('div', { class: 'selos' },
         ...c.selos.map((s) => el('span', { class: `selo ${s.tipo}` }, s.rotulo)),
         c.situacao ? el('span', { class: `situacao ${c.situacao.tipo}` }, c.situacao.rotulo) : null,

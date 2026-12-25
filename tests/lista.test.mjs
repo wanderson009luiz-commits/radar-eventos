@@ -95,6 +95,25 @@ test('dadosDoCartao: agendaUrl só existe para o que vai acontecer ou está acon
   assert.ok(dadosDoCartao(base, HOJE).agendaUrl);
 });
 
+test('dadosDoCartao: Instagram do organizador e site oficial viram links; handle inválido ou link sem https não', () => {
+  const base = { slug: 's', nome: 'Show', categoria: 'evento', uf: 'PE', data_inicio: '2027-01-10' };
+  const c = dadosDoCartao({ ...base, instagram: 'antigosimbiribeira', link_oficial: 'https://exemplo.com.br/' }, HOJE);
+  assert.deepEqual(c.instagram, { url: 'https://www.instagram.com/antigosimbiribeira/', rotulo: '@antigosimbiribeira' });
+  assert.equal(c.site, 'https://exemplo.com.br/');
+  const ruim = dadosDoCartao({ ...base, instagram: 'não vale', link_oficial: 'javascript:alert(1)' }, HOJE);
+  assert.equal(ruim.instagram, null);
+  assert.equal(ruim.site, null);
+});
+
+test('ordenarCatalogo: na espera, primeiro os de toda semana ou todo mês, depois pelo próximo mês em que costumam acontecer', () => {
+  const item = (slug, mes) => ({ slug, nome: slug, categoria: 'encontro', situacao_manual: 'sem_data', mes_costuma: mes });
+  const lista = [item('dezembro', 12), item('janeiro', 1), item('semanal'), item('novembro', 11), item('abril', 4)];
+  const ordem = (hoje) => ordenarCatalogo(lista, hoje).espera.map((e) => e.slug);
+  assert.deepEqual(ordem('2026-12-25'), ['semanal', 'janeiro', 'abril', 'novembro', 'dezembro']);
+  assert.deepEqual(ordem('2027-01-05'), ['semanal', 'janeiro', 'abril', 'novembro', 'dezembro']);
+  assert.deepEqual(ordem('2027-01-25'), ['semanal', 'abril', 'novembro', 'dezembro', 'janeiro']);
+});
+
 test('dadosDoCartao: gratuito, cancelado e nome com HTML ficam como texto puro', () => {
   const c = dadosDoCartao({ slug: 'h', nome: '<img src=x onerror=alert(1)> 🏁', categoria: 'palestra', uf: 'PE', data_inicio: '2026-12-01', gratuito: true, preco_texto: null, situacao_manual: 'cancelado' }, HOJE);
   assert.equal(c.nome, '<img src=x onerror=alert(1)> 🏁');

@@ -149,6 +149,8 @@ main { width: 100%; max-width: var(--coluna); margin: 0 auto; padding: 16px 16px
 .card h3 { margin: 0; font: 700 1.35rem/1.15 var(--display); overflow-wrap: anywhere; }
 .meta { margin: 0; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .meta strong { color: var(--text); font-weight: 600; }
+.meta.links { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.meta.links a { display: inline-flex; align-items: center; min-height: var(--toque); overflow-wrap: anywhere; }
 .selos { display: flex; flex-wrap: wrap; gap: 6px; }
 .selo, .situacao {
   display: inline-flex;

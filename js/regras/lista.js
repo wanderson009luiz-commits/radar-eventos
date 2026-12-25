@@ -1,6 +1,6 @@
 // Regras da lista de eventos: o que aparece, em que ordem e o que cada cartão mostra (tudo texto puro).
 import { statusDe, faixaDatas, rotuloContagem } from './datas.js?v=dev';
-import { cidadeUf, horarioTexto } from './formato.js?v=dev';
+import { cidadeUf, horarioTexto, instagramUrl, linkSeguro } from './formato.js?v=dev';
 import { podeAdicionarNaAgenda, urlGoogleAgenda } from './agenda.js?v=dev';
 
 const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -8,6 +8,14 @@ const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 
 const ROTULO_CATEGORIA = { evento: 'Evento', encontro: 'Encontro', palestra: 'Palestra' };
 
 const fimOuInicio = (ev) => ev.data_fim || ev.data_inicio;
+
+/** Quantos meses faltam para o mês em que costuma ser. Passado o dia 20 do próprio mês, vale o ano que vem. */
+function mesesAte(mes, hoje) {
+  if (!mes) return -1;
+  const [, mesHoje, diaHoje] = hoje.split('-').map(Number);
+  const adiante = (mes - mesHoje + 12) % 12;
+  return adiante === 0 && diaHoje > 20 ? 12 : adiante;
+}
 
 /**
  * datados: acontecendo e futuros, mais cancelado e adiado até a data original passar; o que passou fica de fora.
@@ -34,7 +42,8 @@ export function ordenarCatalogo(catalogo, hoje) {
     return a.ev.nome.localeCompare(b.ev.nome, 'pt-BR');
   };
   datados.sort(comparar);
-  espera.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  // Em espera: primeiro os de toda semana ou todo mês (sem mês certo), depois pelo próximo mês em que costumam ser.
+  espera.sort((a, b) => mesesAte(a.mes_costuma, hoje) - mesesAte(b.mes_costuma, hoje) || a.nome.localeCompare(b.nome, 'pt-BR'));
   return { datados: datados.map((d) => d.ev), espera };
 }
 
@@ -70,5 +79,7 @@ export function dadosDoCartao(ev, hoje) {
     situacao: situacoes[status] ?? null,
     contagem: status === 'futuro' ? rotuloContagem(ev, hoje) : '',
     agendaUrl: podeAdicionarNaAgenda(ev, hoje) ? urlGoogleAgenda(ev) : null,
+    instagram: instagramUrl(ev.instagram) ? { url: instagramUrl(ev.instagram), rotulo: `@${ev.instagram.trim().replace(/^@/, '')}` } : null,
+    site: linkSeguro(ev.link_oficial)?.startsWith('https://') ? linkSeguro(ev.link_oficial) : null,
   };
 }

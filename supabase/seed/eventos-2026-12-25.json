@@ -1,0 +1,411 @@
+[
+  {
+    "slug": "ultimo-encontro-do-ano-os-cabas-2026",
+    "nome": "Último Encontro do Ano (Os Cabas)",
+    "categoria": "encontro",
+    "data_inicio": "2026-12-27",
+    "hora_inicio": "15:00",
+    "hora_fim": "22:00",
+    "uf": "PE",
+    "cidade": "Jaboatão dos Guararapes",
+    "local_endereco": "Orla de Piedade",
+    "instagram": "os.cabas",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/ultimo-encontro-do-ano-jaboatao-dos-guararapes-pe", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "carros-antigos-lagoa-do-araca-2026-12-27",
+    "nome": "Carros Antigos na Lagoa do Araçá",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "data_inicio": "2026-12-27",
+    "obs_horario": "de manhã, todo último domingo do mês; confirme no Instagram",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Lagoa do Araçá, Imbiribeira",
+    "instagram": "antigosimbiribeira",
+    "data_confirmada": false,
+    "nota_catalogo": "Data calculada pela regra do último domingo do mês, não anunciada.",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.folhape.com.br/noticias/carros-antigos-imbiribeira-antigomobilismo/490964/", "checado_em": "2026-12-25" },
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/2-encontro-do-ano-amigos-do-role-recife-pe", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "carros-antigos-lagoa-do-araca-2027-01-31",
+    "nome": "Carros Antigos na Lagoa do Araçá",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "data_inicio": "2027-01-31",
+    "obs_horario": "de manhã, todo último domingo do mês; confirme no Instagram",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Lagoa do Araçá, Imbiribeira",
+    "instagram": "antigosimbiribeira",
+    "data_confirmada": false,
+    "nota_catalogo": "Data calculada pela regra do último domingo do mês, não anunciada.",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.folhape.com.br/noticias/carros-antigos-imbiribeira-antigomobilismo/490964/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "carros-antigos-lagoa-do-araca-2027-02-28",
+    "nome": "Carros Antigos na Lagoa do Araçá",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "data_inicio": "2027-02-28",
+    "obs_horario": "de manhã, todo último domingo do mês; confirme no Instagram",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Lagoa do Araçá, Imbiribeira",
+    "instagram": "antigosimbiribeira",
+    "data_confirmada": false,
+    "nota_catalogo": "Data calculada pela regra do último domingo do mês, não anunciada.",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.folhape.com.br/noticias/carros-antigos-imbiribeira-antigomobilismo/490964/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "autonor-2027",
+    "nome": "Autonor 2027, feira de tecnologia automotiva",
+    "categoria": "evento",
+    "tags": ["autopeças"],
+    "destaque": true,
+    "data_inicio": "2027-09-15",
+    "data_fim": "2027-09-18",
+    "uf": "PE",
+    "cidade": "Olinda",
+    "local_endereco": "Centro de Convenções de Pernambuco, Av. Prof. Andrade Bezerra s/n, Salgadinho",
+    "link_oficial": "https://www.autonor.com.br/",
+    "instagram": "feiraautonor",
+    "data_confirmada": true,
+    "confirmada_fonte": "site oficial",
+    "confirmada_em": "2026-12-25",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://www.autonor.com.br/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "dia-nacional-do-fusca-recife",
+    "nome": "Dia Nacional do Fusca, fusqueata e encontro no Recife",
+    "categoria": "encontro",
+    "tags": ["fusca"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 1,
+    "obs_horario": "costuma ser perto do dia 20, à noite",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Paço Alfândega",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://carroarretado.com.br/hoje-e-dia-do-fusca-e-tem-fusqueata-no-recife-e-encontro-de-carros-antigos-no-paco-alfandega/", "checado_em": "2026-12-25" },
+      { "rotulo": "materia", "url": "https://portaldeprefeitura.com.br/regiao-metropolitana/recife/dia-nacional-do-fusca-e-celebrado-nas-ruas-do-recife-neste-domingo/587656/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "festa-dos-jipeiros-e-veiculos-militares-pe",
+    "nome": "Festa dos Jipeiros e Veículos Militares",
+    "categoria": "evento",
+    "tags": ["jipe", "4x4"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 4,
+    "uf": "PE",
+    "cidade": "Moreno",
+    "local_endereco": "Recife Outlet, BR-232 km 20",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://movimentoeconomico.com.br/eventos/2026/04/21/festa-do-jipeiro-reune-amantes-das-trilhas-no-recife-outlet/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "xxii-encontro-pernambucano-veiculos-antigos",
+    "nome": "XXII Encontro Pernambucano de Veículos Antigos",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "edicao": "XXII",
+    "situacao_manual": "sem_data",
+    "mes_costuma": 11,
+    "uf": "PE",
+    "cidade": "Gravatá",
+    "local_endereco": "Hotel Portal de Gravatá",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/05/xxi-encontro-pernambucano-de-veiculos-antigos-gravata-pe-19-a-22-11-2026/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "caruaru-retro",
+    "nome": "Caruaru Retrô",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 9,
+    "uf": "PE",
+    "cidade": "Caruaru",
+    "local_endereco": "Polo Comercial de Caruaru",
+    "instagram": "caacantigosdecaruaru",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/09/9o-caruaru-retro-caruaru-pe-25-e-26-9-2026/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "encontro-de-carros-antigos-de-arcoverde",
+    "nome": "Encontro de Carros Antigos de Arcoverde",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 10,
+    "uf": "PE",
+    "cidade": "Arcoverde",
+    "local_endereco": "Praça Winston Siqueira",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/10o-encontro-de-carros-antigos-de-arcoverde-arcoverde-pe", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "motorshow-pernambuco",
+    "nome": "MotorShow Pernambuco",
+    "categoria": "evento",
+    "tags": ["salão"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 12,
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "RioMar Recife",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.diariodepernambuco.com.br/pernambuco/2026/12/11731103-motorshow-pernambuco-reune-mais-de-40-veiculos-e-aposta-em-mercado-de-eletrificados.html", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "natal-revolks-olinda",
+    "nome": "Natal Revolks",
+    "categoria": "encontro",
+    "tags": ["volkswagen"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 12,
+    "uf": "PE",
+    "cidade": "Olinda",
+    "local_endereco": "Praça do Carmo",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://portaldeprefeitura.com.br/regiao-metropolitana/olinda/olinda-exposicao-natal-revolks-reune-veiculos-antigos-sabado/611105/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "encontro-mensal-antigos-nazare-da-mata",
+    "nome": "Encontro Mensal de Carros Antigos de Nazaré da Mata",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "obs_horario": "todo mês, a partir das 9h; confirme no Instagram",
+    "uf": "PE",
+    "cidade": "Nazaré da Mata",
+    "local_endereco": "Parque dos Lanceiros",
+    "gratuito": true,
+    "instagram": "antigosnazaredamata",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/encontro-mensal-antigos-nazare-da-mata-nazare-da-mata-pe", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "encontro-semanal-equipe-baixos-caruaru",
+    "nome": "Encontro Semanal da Equipe Baixos Caruaru",
+    "categoria": "encontro",
+    "tags": ["rebaixados"],
+    "situacao_manual": "sem_data",
+    "obs_horario": "toda semana, às 20h",
+    "uf": "PE",
+    "cidade": "Caruaru",
+    "local_endereco": "Praça do bairro Nova Caruaru",
+    "gratuito": true,
+    "instagram": "baixos_caruaru",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/encontro-semanal-da-equipe-baixos-caruaru-caruaru-pe", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "encontro-do-opala-fortaleza-2027",
+    "nome": "Encontro do Opala Fortaleza",
+    "categoria": "encontro",
+    "tags": ["opala"],
+    "data_inicio": "2027-01-16",
+    "uf": "CE",
+    "cidade": "Fortaleza",
+    "local_endereco": "North Shopping Jóquei",
+    "instagram": "clubedoopalafortaleza_ce",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/encontro-do-opala-fortaleza-fortaleza-ce", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "2-encontro-de-carros-antigos-de-pocoes",
+    "nome": "2º Encontro de Carros Antigos de Poções",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "edicao": "2º",
+    "data_inicio": "2027-01-23",
+    "data_fim": "2027-01-24",
+    "obs_horario": "sáb 15h à meia-noite; dom 9h às 18h",
+    "uf": "BA",
+    "cidade": "Poções",
+    "local_endereco": "Praça do Divino",
+    "gratuito": true,
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://www.colecionadoresdehistorias.com.br/eventos/2o-encontro-de-carros-antigos-de-pocoes-2027-pocoes-ba", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "12-encontro-de-veiculos-antigos-de-amargosa",
+    "nome": "12º Encontro de Veículos Antigos de Amargosa",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "edicao": "12º",
+    "data_inicio": "2027-03-19",
+    "data_fim": "2027-03-21",
+    "uf": "BA",
+    "cidade": "Amargosa",
+    "local_endereco": "Praça do Bosque",
+    "instagram": "amarantigosamargosa",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.maxicar.com.br/2026/12/12o-encontro-de-veiculos-antigos-de-amargosa-ba-19-a-21-3-2027/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "encontro-de-carros-antigos-de-conceicao-do-coite-2027",
+    "nome": "Encontro de Carros Antigos de Conceição do Coité",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "data_inicio": "2027-07-02",
+    "data_fim": "2027-07-04",
+    "uf": "BA",
+    "cidade": "Conceição do Coité",
+    "local_endereco": "Praças do centro",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://visitecoite.com.br/agenda/encontro-de-carros-antigos/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "salao-do-automovel-sao-paulo-2027",
+    "nome": "Salão do Automóvel de São Paulo 2027",
+    "categoria": "evento",
+    "tags": ["salão"],
+    "destaque": true,
+    "data_inicio": "2027-10-30",
+    "data_fim": "2027-11-07",
+    "uf": "SP",
+    "cidade": "São Paulo",
+    "local_endereco": "Distrito Anhembi",
+    "link_oficial": "https://www.salaodoautomovel.com.br/",
+    "instagram": "salaodoautomovelsp",
+    "data_confirmada": true,
+    "confirmada_fonte": "site oficial",
+    "confirmada_em": "2026-12-25",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://www.salaodoautomovel.com.br/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "festival-interlagos-automoveis-2027",
+    "nome": "Festival Interlagos 2027, edição de automóveis",
+    "categoria": "evento",
+    "data_inicio": "2027-05-06",
+    "data_fim": "2027-05-09",
+    "nota_catalogo": "Abre dia 5 só para imprensa e convidados; o público entra a partir do dia 6.",
+    "uf": "SP",
+    "cidade": "São Paulo",
+    "local_endereco": "Autódromo de Interlagos",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.autodata.com.br/noticias/2026/12/17/suhai-festival-interlagos-2027-antecipa-datas-das-edicoes-de-carros-e-motos/143116/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "feira-rioparts-2027",
+    "nome": "Feira RioParts 2027, autopeças e reparação automotiva",
+    "categoria": "evento",
+    "tags": ["autopeças"],
+    "data_inicio": "2027-09-29",
+    "data_fim": "2027-10-02",
+    "obs_horario": "qua a sex 15h às 21h; sáb 9h às 15h",
+    "uf": "RJ",
+    "cidade": "Rio de Janeiro",
+    "local_endereco": "ExpoRio Cidade Nova",
+    "link_oficial": "https://feirarioparts.com.br/",
+    "instagram": "feirarioparts",
+    "data_confirmada": true,
+    "confirmada_fonte": "site oficial",
+    "confirmada_em": "2026-12-25",
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://feirarioparts.com.br/", "checado_em": "2026-12-25" }
+    ]
+  },
+  {
+    "slug": "4-congresso-nacional-da-reparacao-automotiva",
+    "nome": "4º Congresso Nacional da Reparação Automotiva",
+    "categoria": "palestra",
+    "edicao": "4º",
+    "situacao_manual": "sem_data",
+    "mes_costuma": 8,
+    "uf": "SP",
+    "cidade": "São Paulo",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-25",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://pecamentor.com.br/sindirepa-brasil-anuncia-4o-congresso-nacional-da-reparacao-automotiva/", "checado_em": "2026-12-25" }
+    ]
+  }
+]
