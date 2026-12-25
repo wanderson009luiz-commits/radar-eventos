@@ -1,15 +1,16 @@
 // Radar de Eventos: início do site. Login por e-mail e senha, depois a lista vinda da função "eventos".
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GOOGLE_CLIENT_ID } from './config.js?v=dev';
-import { criarAuth, ErroAuth, validarCadastro } from './auth.js?v=dev';
+import { appUrl, criarAuth, ErroAuth, linkDoEmail, validarCadastro, validarNovaSenha } from './auth.js?v=dev';
 import { buscarDados, dadosValidos, ErroApi } from './api.js?v=dev';
 import { guardar } from './armazem.js?v=dev';
 import { criarGoogle } from './google.js?v=dev';
 import { hojeSP } from './regras/datas.js?v=dev';
 import { mensagemDoErro } from './regras/google.js?v=dev';
-import { avisar, definirSub, mensagemCarregando, mensagemLogin, mostrarTela, telaLista } from './ui/telas.js?v=dev';
+import { avisar, definirSub, mensagemCarregando, mensagemLogin, mensagemSenha, mostrarTela, telaLista } from './ui/telas.js?v=dev';
 
 const VERSAO = 'dev';
 const CHAVE_CACHE = 'eventos:cache';
+const AVISO_LINK_VENCIDO = 'Esse link do e-mail venceu ou já foi usado. Peça outro em "Esqueci a senha".';
 const $ = (seletor) => document.querySelector(seletor);
 
 function lerCache(usuarioId) {
@@ -24,6 +25,7 @@ function lerCache(usuarioId) {
 let auth = null;
 let modo = 'entrar'; // 'entrar' | 'criar'
 let saindo = false; // true enquanto o próprio site encerra a sessão
+let iniciando = true; // true até saber se há sessão: um link vencido pode encerrá-la nesse meio tempo
 
 // Google Agenda: com o ID do cliente o botão salva direto; sem ele só abre o editor do Google.
 const google = criarGoogle({ clientId: GOOGLE_CLIENT_ID, redirectUri: new URL('google-retorno.html', document.baseURI).href, armazem: guardar });
@@ -79,13 +81,13 @@ function desenhar(dados, { deCache = false } = {}) {
   retomarGoogle();
 }
 
-async function carregar(sessao) {
+async function carregar(sessao, { aviso = '' } = {}) {
   mostrarTela('carregando');
   mensagemCarregando('Buscando os eventos…');
   try {
     const dados = await buscarDados(sessao.access_token);
     guardar.gravar(CHAVE_CACHE, JSON.stringify({ salvo_em: new Date().toISOString(), usuario_id: dados.usuario.id, dados }));
-    avisar('');
+    avisar(aviso);
     desenhar(dados);
   } catch (e) {
     if (e instanceof ErroApi && e.tipo === 'sessao') {
@@ -149,6 +151,41 @@ async function esqueciSenha() {
   }
 }
 
+/** A pessoa chegou pelo link de "Esqueci a senha": pede a senha nova antes de mostrar a lista. */
+function pedirSenha(sessao) {
+  definirSub('troque a sua senha');
+  avisar('');
+  mensagemSenha();
+  $('#campo-usuario-senha').value = sessao.user?.email ?? ''; // o navegador guarda a senha na conta certa
+  mostrarTela('senha');
+}
+
+/** Sai da tela de senha nova para a lista, apagando o que foi digitado. */
+async function irParaLista(opcoes) {
+  $('#form-senha').reset();
+  const sessao = await auth.sessao();
+  if (sessao) await carregar(sessao, opcoes);
+  else pedirLogin('Sua sessão terminou. Entre de novo.');
+}
+
+async function enviarSenha(evento) {
+  evento.preventDefault();
+  const senha = $('#campo-nova-senha').value;
+  const erro = validarNovaSenha(senha, $('#campo-repetir-senha').value);
+  mensagemSenha(erro);
+  if (erro) return;
+  const botao = $('#btn-salvar-senha');
+  botao.disabled = true;
+  try {
+    await auth.novaSenha(senha);
+    await irParaLista({ aviso: 'Senha trocada.' });
+  } catch (e) {
+    mensagemSenha(e instanceof ErroAuth ? e.message : 'Não deu certo. Tente de novo.');
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 async function sair() {
   guardar.apagar(CHAVE_CACHE);
   await encerrarSessao();
@@ -161,6 +198,7 @@ async function iniciar() {
     mensagemCarregando('Não consegui carregar o login. Recarregue a página.');
     return;
   }
+  const link = linkDoEmail(location.hash); // antes do cliente do Supabase, que limpa o endereço
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
@@ -170,13 +208,19 @@ async function iniciar() {
   $('#btn-trocar-modo').addEventListener('click', () => definirModo(modo === 'entrar' ? 'criar' : 'entrar'));
   $('#btn-esqueci').addEventListener('click', esqueciSenha);
   $('#btn-sair').addEventListener('click', sair);
+  $('#form-senha').addEventListener('submit', enviarSenha);
+  $('#btn-agora-nao').addEventListener('click', () => irParaLista());
   auth.aoMudar((evento) => {
     // Sem chamar o Supabase aqui dentro. Fim de sessão por outro motivo (outra aba, token inválido) volta ao login.
-    if (evento === 'SIGNED_OUT' && !saindo) setTimeout(() => pedirLogin('Sua sessão terminou. Entre de novo.'), 0);
+    if (evento === 'SIGNED_OUT' && !saindo && !iniciando) setTimeout(() => pedirLogin('Sua sessão terminou. Entre de novo.'), 0);
   });
   const sessao = await auth.sessao();
-  if (sessao) await carregar(sessao);
-  else pedirLogin();
+  iniciando = false;
+  if (link === 'erro') history.replaceState(null, '', appUrl()); // o erro do link não volta ao recarregar
+  if (sessao && link === 'recuperacao') return pedirSenha(sessao);
+  if (!sessao) return pedirLogin(link ? AVISO_LINK_VENCIDO : '');
+  await carregar(sessao);
+  if (link === 'erro') avisar(AVISO_LINK_VENCIDO, { erro: true });
 }
 
 iniciar();

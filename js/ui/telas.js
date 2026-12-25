@@ -6,7 +6,7 @@ import { el } from './dom.js?v=dev';
 const $ = (seletor) => document.querySelector(seletor);
 
 export function mostrarTela(qual) {
-  for (const id of ['carregando', 'login', 'lista']) $(`#tela-${id}`).hidden = id !== qual;
+  for (const id of ['carregando', 'login', 'senha', 'lista']) $(`#tela-${id}`).hidden = id !== qual;
   $('#btn-sair').hidden = qual !== 'lista';
 }
 
@@ -40,6 +40,13 @@ export function mensagemLogin({ erro = '', info = '' } = {}) {
   const i = $('#info-login');
   i.textContent = info;
   i.hidden = !info;
+}
+
+/** Mensagem de erro da tela de senha nova. */
+export function mensagemSenha(erro = '') {
+  const e = $('#erro-senha');
+  e.textContent = erro;
+  e.hidden = !erro;
 }
 
 /** Desenha a lista inicial: itens com data (acontecendo primeiro) e a lista de espera. */

@@ -55,6 +55,23 @@
     </form>
   </section>
 
+  <section id="tela-senha" class="tela" hidden>
+    <h2>Senha nova</h2>
+    <p class="muted">Escolha uma senha de pelo menos 8 caracteres.</p>
+    <form id="form-senha" class="form" novalidate>
+      <input id="campo-usuario-senha" name="email" type="email" autocomplete="username" readonly hidden>
+      <label for="campo-nova-senha">Senha nova</label>
+      <input id="campo-nova-senha" name="nova-senha" type="password" autocomplete="new-password">
+      <label for="campo-repetir-senha">Repita a senha nova</label>
+      <input id="campo-repetir-senha" name="repetir-senha" type="password" autocomplete="new-password">
+      <p id="erro-senha" class="erro" role="alert" hidden></p>
+      <div class="acoes-form">
+        <button id="btn-salvar-senha" class="btn" type="submit">Salvar senha</button>
+        <button id="btn-agora-nao" class="btn-sec" type="button">Agora não</button>
+      </div>
+    </form>
+  </section>
+
   <section id="tela-lista" class="tela" hidden>
     <div id="lista-conteudo"></div>
     <p id="rodape" class="rodape"></p>

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { acharChromium } from '../../scripts/chromium.mjs';
-import { AGORA_FALSA, SUPABASE_ORIGEM, EMAIL, SENHA, respostaLogin, respostaUsuario, dadosFalsos, catalogoDaSemente } from './fixtures.mjs';
+import { AGORA_FALSA, SUPABASE_ORIGEM, EMAIL, SENHA, jwtFalso, respostaLogin, respostaUsuario, dadosFalsos, catalogoDaSemente } from './fixtures.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(aqui, '../..');
@@ -92,11 +92,11 @@ async function ligarGoogleFalso(context, { retorno = 'ok', estadoForjado = null,
   return g;
 }
 
-async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = null, erroEsperado = null } = {}) {
+async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = null, erroEsperado = null, hash = '' } = {}) {
   const context = await navegador.newContext({ viewport, deviceScaleFactor: viewport.width < 500 ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   context.setDefaultTimeout(8000);
   await context.clock.setFixedTime(new Date(AGORA_FALSA));
-  const estado = { dados: { status: 200, corpo: dadosFalsos() }, pedidosDados: 0, ...api };
+  const estado = { dados: { status: 200, corpo: dadosFalsos() }, pedidosDados: 0, trocasDeSenha: [], ...api };
   await context.addInitScript(() => {
     window.__csp = [];
     window.__alertou = false;
@@ -124,6 +124,12 @@ async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = nu
       if (corpo.email === EMAIL && corpo.password === SENHA) return json(200, respostaLogin());
       return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
     }
+    if (url.pathname === '/auth/v1/user' && req.method() === 'PUT') {
+      const corpo = req.postDataJSON() ?? {};
+      estado.trocasDeSenha.push(corpo);
+      if (corpo.password === SENHA) return json(422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' });
+      return json(200, respostaUsuario());
+    }
     if (url.pathname === '/auth/v1/user') return json(200, respostaUsuario());
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: cors });
     if (url.pathname === '/functions/v1/eventos/dados') {
@@ -141,7 +147,7 @@ async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = nu
   page.on('console', (m) => { if (m.type() === 'error' && !ERRO_ESPERADO.test(m.text()) && !erroEsperado?.test(m.text())) problemas.push(`[${nome}] console: ${m.text()}`); });
   page.on('dialog', (d) => { problemas.push(`[${nome}] diálogo inesperado: ${d.message()}`); d.dismiss(); });
   page.on('response', (r) => { if (r.url().startsWith(base) && r.status() >= 400) problemas.push(`[${nome}] ${r.status()} ${r.url()}`); });
-  await page.goto(`${base}index.html`);
+  await page.goto(`${base}index.html${hash}`);
   return { page, context, estado, google };
 }
 
@@ -530,6 +536,80 @@ try {
     }), [SLUG_GRAVATA, SLUG_DRIFT]);
     check(caixas.every((c) => c.aoLado && c.dentro), 'desktop: nos dois estados (salvo e erro) o botão e a mensagem ficam ao lado do evento, dentro do cartão');
     await print(page, 'google-estados-desktop');
+    await context.close();
+  });
+
+  // ---------- "Esqueci a senha": o link do e-mail volta para o site com o endereço abaixo ----------
+  const LINK_SENHA = `#access_token=${jwtFalso()}&expires_at=${Math.floor(AGORA_FALSA / 1000) + 3600}&expires_in=3600&refresh_token=refresh-falso&token_type=bearer&type=recovery`;
+  const LINK_VENCIDO = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=';
+  const AVISO_VENCIDO = 'Esse link do e-mail venceu ou já foi usado. Peça outro em "Esqueci a senha".';
+  const trocar = async (page, senha, repetida = senha) => {
+    await page.fill('#campo-nova-senha', senha);
+    await page.fill('#campo-repetir-senha', repetida);
+    await page.click('#btn-salvar-senha');
+  };
+
+  for (const [rotulo, viewport] of [['390', CEL], ['320', MINI], ['desktop', DESK]]) {
+    await cenario(`Link de "Esqueci a senha" abre a tela de senha nova (${rotulo})`, async () => {
+      const { page, context, estado } = await abrir(`senha-${rotulo}`, { viewport, hash: LINK_SENHA, erroEsperado: /status of 422/ });
+      await page.waitForSelector('#tela-senha:not([hidden])');
+      await page.waitForTimeout(300);
+      check((await page.locator('#tela-senha').isVisible()) && (await page.locator('#tela-lista').isHidden()), `${rotulo}: fica na tela de senha nova, sem pular para a lista`);
+      check(!page.url().includes('access_token'), `${rotulo}: o token não fica no endereço`);
+      check(await page.locator('#btn-sair').isHidden(), `${rotulo}: sem botão Sair nessa tela`);
+      check((await page.inputValue('#campo-usuario-senha')) === EMAIL, `${rotulo}: o e-mail da conta vai junto para o navegador guardar a senha certa`);
+      await conferirTecnico(page, `${rotulo} senha nova`);
+      await print(page, `senha-nova-${rotulo}`);
+      await trocar(page, '1234567');
+      check((await texto(page, '#erro-senha')) === 'A senha precisa ter pelo menos 8 caracteres.', `${rotulo}: senha curta é recusada`);
+      await trocar(page, 'senha-nova-123', 'senha-nova-124');
+      check((await texto(page, '#erro-senha')) === 'As duas senhas não são iguais.' && estado.trocasDeSenha.length === 0, `${rotulo}: senhas diferentes são recusadas, sem pedido ao servidor`);
+      await trocar(page, SENHA);
+      await page.waitForFunction(() => document.querySelector('#erro-senha').textContent.includes('diferente da atual'));
+      check((await texto(page, '#erro-senha')) === 'Escolha uma senha diferente da atual.', `${rotulo}: recusa do servidor em português`);
+      await print(page, `senha-nova-erro-${rotulo}`);
+      await trocar(page, 'senha-nova-123');
+      await esperarLista(page);
+      check(estado.trocasDeSenha.at(-1)?.password === 'senha-nova-123', `${rotulo}: a senha nova foi enviada`);
+      check((await texto(page, '#aviso')) === 'Senha trocada.', `${rotulo}: avisa que a senha foi trocada`);
+      await print(page, `senha-trocada-${rotulo}`);
+      await page.reload();
+      await esperarLista(page);
+      check(await page.locator('#tela-senha').isHidden(), `${rotulo}: recarregar não volta para a tela de senha`);
+      await context.close();
+    });
+  }
+
+  await cenario('Senha nova: "Agora não" vai para a lista sem trocar nada', async () => {
+    const { page, context, estado } = await abrir('senha-agora-nao', { hash: LINK_SENHA });
+    await page.waitForSelector('#tela-senha:not([hidden])');
+    await page.click('#btn-agora-nao');
+    await esperarLista(page);
+    check(estado.trocasDeSenha.length === 0, 'nenhuma troca foi pedida');
+    await context.close();
+  });
+
+  await cenario('Link do e-mail vencido, sem estar logado', async () => {
+    const { page, context } = await abrir('link-vencido', { hash: LINK_VENCIDO });
+    await page.waitForSelector('#aviso:not([hidden])');
+    await page.waitForTimeout(500);
+    check((await texto(page, '#aviso')) === AVISO_VENCIDO, 'explica que o link venceu e como pedir outro (e o aviso não some)');
+    check(await page.locator('#tela-login').isVisible(), 'mostra o login');
+    check(!page.url().includes('error'), 'o endereço fica limpo');
+    await print(page, 'link-vencido-390');
+    await context.close();
+  });
+
+  await cenario('Link do e-mail vencido com a pessoa já logada', async () => {
+    const { page, context } = await abrir('link-vencido-logado');
+    await entrar(page);
+    await esperarLista(page);
+    await page.goto(`${base}index.html${LINK_VENCIDO}`);
+    await page.reload();
+    await page.waitForSelector('#aviso:not([hidden])');
+    await page.waitForTimeout(500);
+    check((await texto(page, '#aviso')).includes('Esse link do e-mail venceu'), 'avisa que o link venceu');
+    check((await page.locator('#tela-login').isVisible()) || (await page.locator('#tela-lista').isVisible()), 'a tela não fica presa no carregando');
     await context.close();
   });
 
