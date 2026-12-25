@@ -4,4 +4,4 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_BMP4UptFBUDE3JHgJtGaBg_a
 export const API_URL = `${SUPABASE_URL}/functions/v1/eventos`;
 // ID do cliente OAuth do Google (projeto do Google Cloud do dono). É público por desenho, como a chave publishable.
 // Nunca coloque aqui o segredo do cliente. Vazio = o botão "Add à agenda" só abre o Google Agenda, sem salvar direto.
-export const GOOGLE_CLIENT_ID = '';
+export const GOOGLE_CLIENT_ID = '587256754911-omkf0jrnogtiel2chc8ntmdor77h125h.apps.googleusercontent.com';
