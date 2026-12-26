@@ -244,7 +244,40 @@ try {
       await print(page, `lista-${rotulo}`);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: path.join(pastaPrints, `lista-${rotulo}-topo.png`) });
+
+      // Fonte no cartão e busca ampla: de onde veio a informação e onde procurar mais.
+      check((await page.locator('.meta.fontes a[href^="https://www.maxicar.com.br/"]').count()) === 4, `${rotulo}: 4 cartões mostram a fonte (os outros só têm o site oficial)`);
+      const painel = page.locator('.busca-ampla');
+      check((await painel.count()) === 1 && !(await painel.evaluate((d) => d.open)), `${rotulo}: "Buscar na internet" aparece fechado no topo da lista`);
+      await painel.locator('summary').click();
+      await painel.locator('.chip', { hasText: 'Drift' }).click();
+      const linksDoPainel = () => painel.locator('.busca-links a').evaluateAll((els) => els.map((a) => ({ rede: a.textContent, q: new URL(a.href).searchParams.get('q'), alvo: a.target, rel: a.rel })));
+      let achados = await linksDoPainel();
+      check(achados.map((l) => l.rede).join() === 'Google,Notícias,Facebook,Instagram,X' && achados.every((l) => l.q === 'drift Pernambuco'), `${rotulo}: o assunto "Drift" pesquisa nos 5 lugares`);
+      check(achados.every((l) => l.alvo === '_blank' && l.rel.includes('noopener') && l.rel.includes('noreferrer')), `${rotulo}: a busca abre em outra aba`);
+      await page.fill('#campo-busca', 'palestra Nakata Recife');
+      achados = await linksDoPainel();
+      check(achados.every((l) => l.q === 'palestra Nakata Recife'), `${rotulo}: o texto digitado vale nos 5 lugares`);
+      await page.fill('#campo-busca', '');
+      check((await linksDoPainel()).length === 0, `${rotulo}: campo vazio não mostra link`);
+      await page.fill('#campo-busca', 'drift Recife');
+      const primeiro = page.locator('.card').first();
+      await primeiro.locator('.procurar summary').click();
+      const doCartao = await primeiro.locator('.procurar .busca-links a').evaluateAll((els) => els.map((a) => new URL(a.href).searchParams.get('q')));
+      check(doCartao.length === 5 && doCartao.every((q) => q.startsWith('18º Encontro Nordestino de Fusca ')), `${rotulo}: "Procurar notícias" do cartão pesquisa o nome do evento (${doCartao[0]})`);
+      const toques = await page.locator('.busca-ampla summary, .chip, #campo-busca, .busca-ampla .busca-links a, .card:first-child .procurar summary, .card:first-child .procurar a, .meta.fontes a').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+      check(toques.length >= 20 && toques.every((h) => h >= 44), `${rotulo}: busca e fontes com 44 px de toque (${toques.length} itens, menor ${Math.min(...toques)})`);
+      check(await semRolagemLateral(page), `${rotulo}: sem rolagem lateral com a busca aberta`);
+      await print(page, `busca-${rotulo}`);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(pastaPrints, `busca-${rotulo}-topo.png`) });
+
       if (rotulo === '390') {
+        await context.route('https://www.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Google (falso)</title>' }));
+        const [busca] = await Promise.all([context.waitForEvent('page'), page.press('#campo-busca', 'Enter')]);
+        await busca.waitForLoadState();
+        check(busca.url() === 'https://www.google.com/search?q=drift%20Recife', '390: a tecla buscar abre o Google em outra aba');
+        await busca.close();
         // O Google é falso: o teste só confere que o clique abre a aba certa, sem sair do site.
         await context.route('https://calendar.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Google Agenda (falso)</title>' }));
         const [aba] = await Promise.all([context.waitForEvent('page'), botoesAgenda.first().click()]);

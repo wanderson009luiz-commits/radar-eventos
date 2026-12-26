@@ -1,6 +1,7 @@
 // Telas do site: carregando, login e lista. Só mexe na página; as regras ficam em js/regras.
 import { ordenarCatalogo } from '../regras/lista.js?v=dev';
 import { cartao } from './cartao.js?v=dev';
+import { painelBusca } from './busca.js?v=dev';
 import { el } from './dom.js?v=dev';
 
 const $ = (seletor) => document.querySelector(seletor);
@@ -54,6 +55,7 @@ export function telaLista(dados, hoje, versao, google = null) {
   const alvo = $('#lista-conteudo');
   alvo.replaceChildren();
   const { datados, espera } = ordenarCatalogo(dados.catalogo, hoje);
+  alvo.append(painelBusca());
   if (!datados.length && !espera.length) {
     alvo.append(el('div', { class: 'vazio' }, 'Nada cadastrado ainda.'));
   } else {

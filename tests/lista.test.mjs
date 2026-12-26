@@ -105,6 +105,27 @@ test('dadosDoCartao: Instagram do organizador e site oficial viram links; handle
   assert.equal(ruim.site, null);
 });
 
+test('dadosDoCartao: fontes viram links pelo nome do site, sem repetir site nem o site oficial, no máximo 3', () => {
+  const base = { slug: 's', nome: 'Encontro X', cidade: 'Recife', categoria: 'encontro', uf: 'PE', data_inicio: '2027-01-10' };
+  const urls = ['https://exemplo.com.br/', 'https://www.folhape.com.br/a', 'https://folhape.com.br/b', 'javascript:alert(1)', 'tel:0800', 'https://g1.globo.com/c', 'https://a.com/', 'https://b.com/'];
+  const c = dadosDoCartao({ ...base, link_oficial: 'https://exemplo.com.br', fontes: urls.map((url) => ({ rotulo: 'materia', url })) }, HOJE);
+  assert.deepEqual(c.fontes, [
+    { url: 'https://www.folhape.com.br/a', rotulo: 'folhape.com.br' },
+    { url: 'https://g1.globo.com/c', rotulo: 'g1.globo.com' },
+    { url: 'https://a.com/', rotulo: 'a.com' },
+  ]);
+  assert.deepEqual(dadosDoCartao(base, HOJE).fontes, []);
+  assert.deepEqual(dadosDoCartao({ ...base, fontes: null }, HOJE).fontes, []);
+});
+
+test('dadosDoCartao: a busca de notícias usa o nome e a cidade do evento', () => {
+  const c = dadosDoCartao({ slug: 's', nome: 'Encontro X', cidade: 'Recife', categoria: 'encontro', uf: 'PE', data_inicio: '2027-01-10' }, HOJE);
+  assert.equal(c.busca.length, 5);
+  assert.equal(new URL(c.busca[0].url).searchParams.get('q'), 'Encontro X Recife');
+  const semCidade = dadosDoCartao({ slug: 's', nome: 'Congresso Y', categoria: 'palestra', situacao_manual: 'sem_data' }, HOJE);
+  assert.equal(new URL(semCidade.busca[0].url).searchParams.get('q'), 'Congresso Y');
+});
+
 test('ordenarCatalogo: na espera, primeiro os de toda semana ou todo mês, depois pelo próximo mês em que costumam acontecer', () => {
   const item = (slug, mes) => ({ slug, nome: slug, categoria: 'encontro', situacao_manual: 'sem_data', mes_costuma: mes });
   const lista = [item('dezembro', 12), item('janeiro', 1), item('semanal'), item('novembro', 11), item('abril', 4)];

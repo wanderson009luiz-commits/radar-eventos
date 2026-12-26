@@ -1,0 +1,152 @@
+[
+  {
+    "slug": "encontro-antigos-pernambuco-boa-viagem",
+    "nome": "Encontro da Antigos Pernambuco em Boa Viagem",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "hora_inicio": "14:00",
+    "hora_fim": "19:00",
+    "obs_horario": "já houve edições em 13/04 e 09/08; o site não informa o ano",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Segundo Jardim de Boa Viagem, Av. Boa Viagem, 1590",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "outra", "url": "https://conecta.recife.pe.gov.br/evento/3031", "checado_em": "2026-12-26" },
+      { "rotulo": "outra", "url": "https://conecta.recife.pe.gov.br/evento/5088", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "exporenovaveis-recife-carros-eletricos",
+    "nome": "ExpoRenováveis, com salão de carro elétrico",
+    "categoria": "evento",
+    "tags": ["elétricos"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 3,
+    "obs_horario": "feira de energia com salão de carro elétrico; em 2026 foi de 3 a 5/03",
+    "uf": "PE",
+    "cidade": "Recife",
+    "local_endereco": "Cais do Sertão",
+    "gratuito": true,
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://movimentoeconomico.com.br/economia/sustentabilidade-economia/2026/02/24/exporenovaveis-2026-recife-vira-o-epicentro-da-transicao-energetica/", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "autop-2028",
+    "nome": "Autop 2028, feira de autopeças",
+    "categoria": "evento",
+    "tags": ["autopeças"],
+    "data_inicio": "2028-08-23",
+    "data_fim": "2028-08-26",
+    "uf": "CE",
+    "cidade": "Fortaleza",
+    "local_endereco": "Centro de Eventos do Ceará",
+    "link_oficial": "https://autopceara.com.br/",
+    "data_confirmada": true,
+    "confirmada_fonte": "site oficial",
+    "confirmada_em": "2026-12-26",
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://autopceara.com.br/", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "maceio-retro-carros-antigos",
+    "nome": "Maceió Retrô, exposição de carros antigos",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 3,
+    "obs_horario": "a 8ª edição foi de 21 a 23/03/2025",
+    "uf": "AL",
+    "cidade": "Maceió",
+    "local_endereco": "Motonáutica Lagoa Clube, Pontal da Barra",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://www.tnh1.com.br/noticia/nid/exposicao-de-classicos-maceio-retro-comeca-nesta-sexta-feira/", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "exposicao-de-classicos-natal",
+    "nome": "Exposição de Clássicos de Natal",
+    "categoria": "encontro",
+    "tags": ["carros antigos"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 4,
+    "obs_horario": "a 5ª edição foi num fim de semana de abril de 2026",
+    "uf": "RN",
+    "cidade": "Natal",
+    "local_endereco": "Ferreira Costa, mall inferior",
+    "gratuito": true,
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://portaln10.com.br/brasil/natal-ganha-fim-de-semana-de-nostalgia-com-exposicao-gratuita-de-carros-classicos-327310/", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "encontro-lunar-lauro-de-freitas",
+    "nome": "Encontro Lunar, encontro mensal de carros",
+    "categoria": "encontro",
+    "tags": ["encontro mensal"],
+    "situacao_manual": "sem_data",
+    "obs_horario": "aconteceu todo mês em 2026; a data de 2027 ainda não saiu",
+    "uf": "BA",
+    "cidade": "Lauro de Freitas",
+    "local_endereco": "Parque Shopping Bahia",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://atarde.com.br/autos/encontro-lunar-reune-129-carros-e-arrecada-200-kg-de-racao-na-bahia-1411686", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "autoshow-carros-modificados-lauro-de-freitas",
+    "nome": "AutoShow, carros modificados e rebaixados",
+    "categoria": "evento",
+    "tags": ["rebaixados"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 6,
+    "obs_horario": "a 6ª edição foi em 07/06/2026, das 10h às 20h",
+    "uf": "BA",
+    "cidade": "Lauro de Freitas",
+    "local_endereco": "Parque Shopping Bahia",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "materia", "url": "https://atarde.com.br/autos/evento-neste-domingo-reune-500-veiculos-modificados-em-shopping-1391157", "checado_em": "2026-12-26" }
+    ]
+  },
+  {
+    "slug": "oficina-brasil-conecta",
+    "nome": "Oficina Brasil Conecta, congresso de reparação automotiva",
+    "categoria": "palestra",
+    "tags": ["reparação"],
+    "situacao_manual": "sem_data",
+    "mes_costuma": 7,
+    "obs_horario": "palestras para reparadores; em 2026 foi de 24 a 26/07",
+    "uf": "SP",
+    "cidade": "São Paulo",
+    "link_oficial": "https://oficinabrasil.com.br/conecta",
+    "data_confirmada": false,
+    "origem": "coleta",
+    "checado_em": "2026-12-26",
+    "fontes": [
+      { "rotulo": "oficial", "url": "https://oficinabrasil.com.br/conecta", "checado_em": "2026-12-26" },
+      { "rotulo": "materia", "url": "https://autopapo.com.br/noticia/oficina-brasil-conecta-2026/", "checado_em": "2026-12-26" }
+    ]
+  }
+]

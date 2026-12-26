@@ -1,6 +1,7 @@
 // Regras da lista de eventos: o que aparece, em que ordem e o que cada cartão mostra (tudo texto puro).
 import { statusDe, faixaDatas, rotuloContagem } from './datas.js?v=dev';
 import { cidadeUf, horarioTexto, instagramUrl, linkSeguro } from './formato.js?v=dev';
+import { linksDeBusca } from './busca.js?v=dev';
 import { podeAdicionarNaAgenda, urlGoogleAgenda } from './agenda.js?v=dev';
 
 const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -47,9 +48,22 @@ export function ordenarCatalogo(catalogo, hoje) {
   return { datados: datados.map((d) => d.ev), espera };
 }
 
+/** De onde a informação veio: até 3 links https, um por site, sem repetir o site oficial. */
+function fontesDoCartao(fontes, site) {
+  const porSite = new Map();
+  for (const f of fontes ?? []) {
+    const url = linkSeguro(f?.url);
+    if (!url?.startsWith('https://') || url === site) continue;
+    const rotulo = new URL(url).hostname.replace(/^www\./, '');
+    if (!porSite.has(rotulo)) porSite.set(rotulo, { url, rotulo });
+  }
+  return [...porSite.values()].slice(0, 3);
+}
+
 /** Tudo o que o cartão mostra, já em texto. O desenho na tela usa só textContent. */
 export function dadosDoCartao(ev, hoje) {
   const status = statusDe(ev, hoje);
+  const site = linkSeguro(ev.link_oficial)?.startsWith('https://') ? linkSeguro(ev.link_oficial) : null;
   const semData = status === 'sem_data';
   const [, mes, dia] = semData ? [] : ev.data_inicio.split('-');
   const selos = [
@@ -80,6 +94,8 @@ export function dadosDoCartao(ev, hoje) {
     contagem: status === 'futuro' ? rotuloContagem(ev, hoje) : '',
     agendaUrl: podeAdicionarNaAgenda(ev, hoje) ? urlGoogleAgenda(ev) : null,
     instagram: instagramUrl(ev.instagram) ? { url: instagramUrl(ev.instagram), rotulo: `@${ev.instagram.trim().replace(/^@/, '')}` } : null,
-    site: linkSeguro(ev.link_oficial)?.startsWith('https://') ? linkSeguro(ev.link_oficial) : null,
+    site,
+    fontes: fontesDoCartao(ev.fontes, site),
+    busca: linksDeBusca(`${ev.nome} ${ev.cidade ?? ''}`),
   };
 }

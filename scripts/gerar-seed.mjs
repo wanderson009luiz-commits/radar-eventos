@@ -14,6 +14,7 @@ const COLUNAS = [
 export const LOTES = [
   { json: 'supabase/seed/dados-iniciais.json', sql: 'supabase/migrations/20261120120100_eventos_dados_iniciais.sql' },
   { json: 'supabase/seed/eventos-2026-12-25.json', sql: 'supabase/migrations/20261225171500_eventos_coleta_2026_12_25.sql' },
+  { json: 'supabase/seed/eventos-2026-12-26.json', sql: 'supabase/migrations/20261226150000_eventos_coleta_2026_12_26.sql' },
 ];
 
 function literal(valor) {
