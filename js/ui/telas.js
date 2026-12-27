@@ -82,9 +82,9 @@ function teclaNaAba(evento, escolher) {
 
 /**
  * Desenha as três listas: Agenda (com data), Achados (o que a busca trouxe) e Em espera.
- * opcoes: { aba, vistoEm, aoAba(nome), aoOcultar(achado) }.
+ * opcoes: { aba, vistoEm, aoAba(nome), aoOcultar(achado), hora ('HH:MM' de agora, para o selo de quem é de hoje) }.
  */
-export function telaLista(dados, hoje, versao, google = null, { aba = 'agenda', vistoEm = null, aoAba = null, aoOcultar = null } = {}) {
+export function telaLista(dados, hoje, versao, google = null, { aba = 'agenda', vistoEm = null, aoAba = null, aoOcultar = null, hora = null } = {}) {
   const alvo = $('#lista-conteudo');
   alvo.replaceChildren();
   const { datados, espera } = ordenarCatalogo(dados.catalogo, hoje);
@@ -106,10 +106,10 @@ export function telaLista(dados, hoje, versao, google = null, { aba = 'agenda', 
   const lista = (itens, desenhar) => el('ul', { class: 'lista' }, itens.map(desenhar));
   const painel = (id, ...filhos) => el('section', { role: 'tabpanel', id: `painel-${id}`, 'data-aba': id, 'aria-labelledby': `aba-${id}` }, ...filhos);
   alvo.append(
-    painel('agenda', datados.length ? lista(datados, (ev) => cartao(ev, hoje, google)) : vazio('Nenhum evento com data por enquanto.')),
+    painel('agenda', datados.length ? lista(datados, (ev) => cartao(ev, hoje, google, hora)) : vazio('Nenhum evento com data por enquanto.')),
     painel('achados',
       el('p', { class: 'explica' }, 'Trazidos de sites e notícias. Confira a data na fonte antes de ir.'),
-      achados.length ? lista(achados, (a) => cartaoAchado(a, hoje, { vistoEm, google, aoOcultar })) : vazio('A busca ainda não achou nada novo.')),
+      achados.length ? lista(achados, (a) => cartaoAchado(a, hoje, { vistoEm, google, aoOcultar })) : vazio('Nada novo para conferir. A busca roda sozinha todo dia às 6h, e o que vem das agendas de clubes entra direto na aba Agenda.')),
     painel('espera', espera.length ? lista(espera, (ev) => cartao(ev, hoje, google)) : vazio('Nada em espera.')),
   );
   mostrarAba(aba);

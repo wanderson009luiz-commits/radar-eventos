@@ -4,7 +4,7 @@ import { appUrl, criarAuth, ErroAuth, linkDoEmail, validarCadastro, validarNovaS
 import { buscarDados, dadosValidos, ErroApi, ocultarAchado } from './api.js?v=dev';
 import { guardar } from './armazem.js?v=dev';
 import { criarGoogle } from './google.js?v=dev';
-import { hojeSP } from './regras/datas.js?v=dev';
+import { hojeSP, horaSP } from './regras/datas.js?v=dev';
 import { mensagemDoErro } from './regras/google.js?v=dev';
 import { avisar, definirSub, mensagemCarregando, mensagemLogin, mensagemSenha, mostrarAba, mostrarTela, telaLista } from './ui/telas.js?v=dev';
 
@@ -90,7 +90,7 @@ function abrirAba(nome) {
 
 /** Só a lista (sem mexer na tela atual), para redesenhar depois de ocultar ou desfazer. */
 function desenharLista() {
-  telaLista(dadosNaTela, hojeSP(), VERSAO, google, { aba: abaAtual, vistoEm: vistoAntes, aoAba: abrirAba, aoOcultar: ocultar });
+  telaLista(dadosNaTela, hojeSP(), VERSAO, google, { aba: abaAtual, vistoEm: vistoAntes, aoAba: abrirAba, aoOcultar: ocultar, hora: horaSP() });
 }
 
 function desenhar(dados, { deCache = false } = {}) {

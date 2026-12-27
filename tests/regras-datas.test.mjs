@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hojeSP, somarDias, diaDaSemana, faixaDatas, statusDe, diasAte, rotuloContagem } from '../js/regras/datas.js';
+import { hojeSP, horaSP, somarDias, diaDaSemana, faixaDatas, statusDe, diasAte, rotuloContagem } from '../js/regras/datas.js';
+
+test('horaSP: relógio de São Paulo em 24 h, meia-noite é 00:00', () => {
+  assert.equal(horaSP(new Date('2026-11-20T03:00:00Z')), '00:00');
+  assert.equal(horaSP(new Date('2026-11-20T18:05:00Z')), '15:05');
+});
 
 test('hojeSP: 23:30 em São Paulo ainda é o mesmo dia', () => {
   assert.equal(hojeSP(new Date('2026-11-21T02:30:00Z')), '2026-11-20');

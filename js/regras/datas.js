@@ -32,6 +32,11 @@ export function hojeSP(agora = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
 }
 
+/** Hora de agora em America/Sao_Paulo, 'HH:MM' de 00:00 a 23:59. */
+export function horaSP(agora = new Date()) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(agora);
+}
+
 export function somarDias(data, n) {
   return deMs(utc(data) + n * DIA_MS);
 }

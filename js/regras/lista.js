@@ -59,8 +59,20 @@ function fontesDoCartao(fontes, site) {
   return [...porSite.values()].slice(0, 3);
 }
 
+/** O selo de quem é de hoje ou está no meio: só afirma "acontecendo" quando já começou. `hora` é 'HH:MM' ou nada. */
+function rotuloAcontecendo(ev, hoje, hora) {
+  const primeiro = ev.data_inicio === hoje;
+  const ultimo = (ev.data_fim || ev.data_inicio) === hoje;
+  const comeca = String(ev.hora_inicio ?? '').slice(0, 5);
+  const acaba = String(ev.hora_fim ?? '').slice(0, 5);
+  if (primeiro && (!comeca || !hora || hora < comeca)) return ultimo ? 'É hoje' : 'Começa hoje';
+  // Só dá para dizer que acabou quando começo e fim são no mesmo dia (15h às 0h vira a noite).
+  if (ultimo && comeca && acaba > comeca && hora >= acaba) return 'Já encerrou hoje';
+  return 'Acontecendo agora';
+}
+
 /** Tudo o que o cartão mostra, já em texto. O desenho na tela usa só textContent. */
-export function dadosDoCartao(ev, hoje) {
+export function dadosDoCartao(ev, hoje, hora = null) {
   const status = statusDe(ev, hoje);
   const site = linkSeguro(ev.link_oficial)?.startsWith('https://') ? linkSeguro(ev.link_oficial) : null;
   const semData = status === 'sem_data';
@@ -74,7 +86,7 @@ export function dadosDoCartao(ev, hoje) {
   const situacoes = {
     cancelado: { tipo: 'cancelado', rotulo: 'Cancelado' },
     adiado: { tipo: 'adiado', rotulo: 'Adiado' },
-    acontecendo: { tipo: 'acontecendo', rotulo: 'Acontecendo agora' },
+    acontecendo: status === 'acontecendo' ? { tipo: 'acontecendo', rotulo: rotuloAcontecendo(ev, hoje, hora) } : null,
   };
   return {
     id: ev.id ?? ev.slug,
@@ -85,6 +97,7 @@ export function dadosDoCartao(ev, hoje) {
     mes: semData ? 'SEM DATA' : MESES_ABREV[Number(mes) - 1],
     datas: semData ? 'Sem data ainda' : faixaDatas(ev.data_inicio, ev.data_fim),
     horario: horarioTexto(ev),
+    endereco: String(ev.local_endereco ?? '').trim(),
     local: cidadeUf(ev),
     preco: ev.preco_texto || (ev.gratuito ? 'Gratuito' : ''),
     costuma: semData && ev.mes_costuma ? `Costuma ser em ${MESES_NOME[ev.mes_costuma - 1]}` : '',

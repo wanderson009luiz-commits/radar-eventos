@@ -59,8 +59,30 @@ test('dadosDoCartao: Gravatá tem os selos não confirmada e datas divergem, e e
   assert.equal(c.categoriaRotulo, 'Encontro');
   assert.equal(c.datas, '20 a 22/11/2026');
   assert.deepEqual(c.selos.map((s) => [s.tipo, s.rotulo]), [['nao_confirmada', 'Não confirmada'], ['divergem', 'Datas divergem']]);
-  assert.deepEqual(c.situacao, { tipo: 'acontecendo', rotulo: 'Acontecendo agora' });
+  assert.deepEqual(c.situacao, { tipo: 'acontecendo', rotulo: 'Começa hoje' });
   assert.equal(c.contagem, '');
+});
+
+test('dadosDoCartao: no dia, só diz "Acontecendo agora" depois da hora de começar e avisa quando já acabou', () => {
+  const ev = { slug: 'x', nome: 'X', categoria: 'encontro', data_inicio: HOJE, hora_inicio: '15:00:00', hora_fim: '22:00:00' };
+  const rotulo = (hora, extra = {}) => dadosDoCartao({ ...ev, ...extra }, HOJE, hora).situacao.rotulo;
+  assert.equal(rotulo('00:40'), 'É hoje');
+  assert.equal(rotulo('14:59'), 'É hoje');
+  assert.equal(rotulo('15:00'), 'Acontecendo agora');
+  assert.equal(rotulo('22:00'), 'Já encerrou hoje');
+  assert.equal(rotulo(undefined), 'É hoje');
+  // Sem hora conhecida, ou virando a noite, não inventa começo nem fim.
+  assert.equal(rotulo('23:00', { hora_inicio: null, hora_fim: null }), 'É hoje');
+  assert.equal(rotulo('23:00', { hora_fim: '00:00:00' }), 'Acontecendo agora');
+  // Vários dias: no primeiro "Começa hoje"; do segundo em diante, acontecendo.
+  assert.equal(rotulo('08:00', { data_fim: '2026-11-22' }), 'Começa hoje');
+  assert.equal(rotulo('08:00', { data_inicio: '2026-11-19', data_fim: '2026-11-22' }), 'Acontecendo agora');
+});
+
+test('dadosDoCartao: o local (praça, parque, pavilhão) aparece no cartão', () => {
+  const ev = { slug: 'x', nome: 'X', categoria: 'encontro', data_inicio: HOJE };
+  assert.equal(dadosDoCartao({ ...ev, local_endereco: ' Orla de Piedade ' }, HOJE).endereco, 'Orla de Piedade');
+  assert.equal(dadosDoCartao(ev, HOJE).endereco, '');
 });
 
 test('dadosDoCartao: item em espera mostra sem data e o mês em que costuma acontecer', () => {

@@ -217,7 +217,8 @@ try {
       check((await page.locator('#painel-agenda .card').count()) === 8 && (await page.locator('#painel-espera .card').count()) === 2, `${rotulo}: 8 cartões na aba Agenda e 2 na aba Em espera`);
       const nomes = await page.locator('.card h3').allTextContents();
       check(nomes[0] === '18º Encontro Nordestino de Fusca', `${rotulo}: o primeiro é o encontro que já está acontecendo (${nomes[0]})`);
-      check((await page.locator('.situacao.acontecendo').count()) === 3, `${rotulo}: 3 com "Acontecendo agora"`);
+      check((await page.locator('.situacao.acontecendo').allInnerTexts()).join() === 'Começa hoje,Começa hoje,Começa hoje', `${rotulo}: os 3 de hoje, sem hora marcada, dizem "Começa hoje" (não "Acontecendo agora")`);
+      check((await texto(page, '[data-slug="18-encontro-nordestino-de-fusca"]')).includes('Av. Santos Dumont'), `${rotulo}: o cartão mostra o local`);
       check((await page.locator('.selo.divergem').count()) === 1, `${rotulo}: 1 com "Datas divergem"`);
       check((await page.locator('.selo.confirmada').count()) === 2, `${rotulo}: 2 confirmados pelo organizador`);
       check((await page.locator('.distintivo svg').count()) === 10, `${rotulo}: ícone de categoria em todos os cartões`);
@@ -258,7 +259,7 @@ try {
       await page.click('#aba-espera');
       check((await page.locator('#painel-espera .card:visible').count()) === 2 && (await page.locator('#painel-agenda').isHidden()), `${rotulo}: a aba "Em espera" mostra só os 2 sem data`);
       await page.click('#aba-achados');
-      check((await texto(page, '#painel-achados .vazio')) === 'A busca ainda não achou nada novo.', `${rotulo}: aba "Achados" vazia diz que ainda não achou nada`);
+      check((await texto(page, '#painel-achados .vazio')) === 'Nada novo para conferir. A busca roda sozinha todo dia às 6h, e o que vem das agendas de clubes entra direto na aba Agenda.', `${rotulo}: aba "Achados" vazia explica que a busca roda e onde os eventos entram`);
       await page.click('#aba-agenda');
 
       if (rotulo === '390') {
