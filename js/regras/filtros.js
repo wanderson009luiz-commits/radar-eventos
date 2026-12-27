@@ -4,7 +4,9 @@
 export const LISTAS = Object.freeze({
   moto: Object.freeze([
     'moto', 'motos', 'motofest', 'motoclube', 'motociclista', 'motociclistas', 'motociclismo',
-    'motocross', 'motocicleta', 'motocicletas', 'motoqueiro', 'motoqueiros', 'scooter', 'harley',
+    'motocross', 'motocicleta', 'motocicletas', 'motoqueiro', 'motoqueiros', 'scooter', 'harley', 'lambreta', 'lambretas',
+    'lambrettas', 'mobiletes', 'motoweek', 'motovelocidade', 'motorbike', 'motorbikes', 'vespa', 'vespas', 'cinquentinha',
+    'cinquentinhas', 'ciclomotor', 'ciclomotores', 'yamaha', 'yamahas',
   ]),
   curso: Object.freeze([
     'curso', 'cursos', 'minicurso', 'minicursos', 'turma', 'turmas', 'matricula', 'matriculas',
@@ -13,7 +15,7 @@ export const LISTAS = Object.freeze({
   ]),
   fora_de_escopo: Object.freeze([
     'caminhao', 'caminhoes', 'onibus', 'trator', 'tratores', 'kart', 'karts', 'karting',
-    'agricola', 'agricolas', 'automobilismo', 'truck', 'trucks',
+    'agricola', 'agricolas', 'automobilismo', 'truck', 'trucks', 'truckfest', 'truckshow', 'carreteiros',
   ]),
 });
 

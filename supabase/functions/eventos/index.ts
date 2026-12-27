@@ -1,8 +1,8 @@
-// Função "eventos": a única porta de acesso ao schema eventos. Rotas: /saude e /dados.
+// Função "eventos": a única porta de acesso ao schema eventos. Rotas: /saude, /dados, /ocultar e /mostrar.
 import postgres from 'npm:postgres@3.4.5';
 import { criarHandler } from './handlers.js';
 import { criarVerificador } from './autenticar.js';
-import { criarRepo } from './repo.js';
+import { repoSobDemanda } from './repo.js';
 
 const ORIGENS_PERMITIDAS = ['https://wanderson009luiz-commits.github.io'];
 
@@ -19,7 +19,7 @@ const verificarToken = criarVerificador({
 
 Deno.serve(
   criarHandler({
-    repo: { dados: (userId: string) => criarRepo(conexao()).dados(userId) },
+    repo: repoSobDemanda(conexao),
     verificarToken,
     origensPermitidas: ORIGENS_PERMITIDAS,
   }),

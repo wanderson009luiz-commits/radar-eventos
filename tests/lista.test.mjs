@@ -118,14 +118,6 @@ test('dadosDoCartao: fontes viram links pelo nome do site, sem repetir site nem 
   assert.deepEqual(dadosDoCartao({ ...base, fontes: null }, HOJE).fontes, []);
 });
 
-test('dadosDoCartao: a busca de notícias usa o nome e a cidade do evento', () => {
-  const c = dadosDoCartao({ slug: 's', nome: 'Encontro X', cidade: 'Recife', categoria: 'encontro', uf: 'PE', data_inicio: '2027-01-10' }, HOJE);
-  assert.equal(c.busca.length, 5);
-  assert.equal(new URL(c.busca[0].url).searchParams.get('q'), 'Encontro X Recife');
-  const semCidade = dadosDoCartao({ slug: 's', nome: 'Congresso Y', categoria: 'palestra', situacao_manual: 'sem_data' }, HOJE);
-  assert.equal(new URL(semCidade.busca[0].url).searchParams.get('q'), 'Congresso Y');
-});
-
 test('ordenarCatalogo: na espera, primeiro os de toda semana ou todo mês, depois pelo próximo mês em que costumam acontecer', () => {
   const item = (slug, mes) => ({ slug, nome: slug, categoria: 'encontro', situacao_manual: 'sem_data', mes_costuma: mes });
   const lista = [item('dezembro', 12), item('janeiro', 1), item('semanal'), item('novembro', 11), item('abril', 4)];

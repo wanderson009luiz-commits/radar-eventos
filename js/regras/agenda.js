@@ -55,6 +55,8 @@ function descricao(ev) {
   const instagram = instagramUrl(ev.instagram);
   if (oficial) linhas.push(`Site oficial: ${oficial}`);
   if (ingresso && ingresso !== oficial) linhas.push(`Ingressos: ${ingresso}`);
+  const fonte = soHttps(ev.fonte_url); // achado da busca: a notícia ou página de onde veio
+  if (fonte && fonte !== oficial) linhas.push(`Fonte: ${fonte}`);
   if (instagram) linhas.push(`Instagram: ${instagram}`);
   linhas.push('Salvo pelo Radar de Eventos.');
   return cortar(linhas.join('\n'), MAX_DESCRICAO);

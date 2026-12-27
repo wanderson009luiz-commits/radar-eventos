@@ -1,15 +1,17 @@
 // Radar de Eventos: início do site. Login por e-mail e senha, depois a lista vinda da função "eventos".
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GOOGLE_CLIENT_ID } from './config.js?v=dev';
 import { appUrl, criarAuth, ErroAuth, linkDoEmail, validarCadastro, validarNovaSenha } from './auth.js?v=dev';
-import { buscarDados, dadosValidos, ErroApi } from './api.js?v=dev';
+import { buscarDados, dadosValidos, ErroApi, ocultarAchado } from './api.js?v=dev';
 import { guardar } from './armazem.js?v=dev';
 import { criarGoogle } from './google.js?v=dev';
 import { hojeSP } from './regras/datas.js?v=dev';
 import { mensagemDoErro } from './regras/google.js?v=dev';
-import { avisar, definirSub, mensagemCarregando, mensagemLogin, mensagemSenha, mostrarTela, telaLista } from './ui/telas.js?v=dev';
+import { avisar, definirSub, mensagemCarregando, mensagemLogin, mensagemSenha, mostrarAba, mostrarTela, telaLista } from './ui/telas.js?v=dev';
 
 const VERSAO = 'dev';
 const CHAVE_CACHE = 'eventos:cache';
+const CHAVE_ABA = 'eventos:aba';
+const CHAVE_VISTO = 'eventos:visto';
 const AVISO_LINK_VENCIDO = 'Esse link do e-mail venceu ou já foi usado. Peça outro em "Esqueci a senha".';
 const $ = (seletor) => document.querySelector(seletor);
 
@@ -41,6 +43,8 @@ function retomarGoogle() {
     if (erro) avisar(mensagemDoErro(erro), { erro: true });
     return;
   }
+  const painel = acoes.closest('[role="tabpanel"]');
+  if (painel?.hidden) abrirAba(mostrarAba(painel.dataset.aba));
   acoes.scrollIntoView({ block: 'center' });
   acoes.dispatchEvent(new CustomEvent(erro ? 'agenda:erro' : 'agenda:salvar', { detail: erro }));
 }
@@ -74,11 +78,60 @@ function pedirLogin(aviso = '') {
   avisar(aviso, { erro: Boolean(aviso) });
 }
 
+let dadosNaTela = null;
+let abaAtual = guardar.ler(CHAVE_ABA) || 'agenda';
+const vistoAntes = guardar.ler(CHAVE_VISTO); // lido uma vez: o selo "Novo" não some enquanto a pessoa está olhando
+
+function abrirAba(nome) {
+  abaAtual = nome;
+  guardar.gravar(CHAVE_ABA, nome);
+  if (nome === 'achados') guardar.gravar(CHAVE_VISTO, new Date().toISOString());
+}
+
+/** Só a lista (sem mexer na tela atual), para redesenhar depois de ocultar ou desfazer. */
+function desenharLista() {
+  telaLista(dadosNaTela, hojeSP(), VERSAO, google, { aba: abaAtual, vistoEm: vistoAntes, aoAba: abrirAba, aoOcultar: ocultar });
+}
+
 function desenhar(dados, { deCache = false } = {}) {
-  telaLista(dados, hojeSP(), VERSAO, google);
+  dadosNaTela = dados;
+  desenharLista();
+  // Só conta como visto o que veio do servidor: nos dados salvos os achados novos podem nem estar.
+  if (!deCache && abaAtual === 'achados') abrirAba('achados');
   definirSub(deCache ? 'dados salvos neste aparelho' : 'eventos, encontros e palestras de carro');
   mostrarTela('lista');
   retomarGoogle();
+}
+
+/** Tira um achado da lista deste usuário, com "Desfazer". Sem servidor, volta a aparecer e avisa. */
+async function ocultar(achado, { desfazer = false } = {}) {
+  const sessao = await auth.sessao();
+  if (!sessao || !dadosNaTela) return;
+  // Mexe só neste achado: outra ocultação em andamento não é desfeita junto. A ordem quem dá é a tela.
+  const aplicar = (escondido) => {
+    const outros = (dadosNaTela.achados ?? []).filter((a) => a.id !== achado.id);
+    dadosNaTela = { ...dadosNaTela, achados: escondido ? outros : [achado, ...outros] };
+    const rolagem = window.scrollY;
+    desenharLista();
+    window.scrollTo(0, rolagem);
+  };
+  const gravarCache = () => {
+    const c = lerCache(sessao.user?.id);
+    if (c) guardar.gravar(CHAVE_CACHE, JSON.stringify({ ...c, dados: { ...c.dados, achados: dadosNaTela.achados } }));
+  };
+  aplicar(!desfazer);
+  avisar('');
+  try {
+    await ocultarAchado(sessao.access_token, achado.id, { desfazer });
+  } catch (e) {
+    aplicar(desfazer);
+    gravarCache();
+    if (e instanceof ErroApi && e.tipo === 'sessao') return pedirLogin('Sua sessão venceu. Entre de novo.');
+    avisar(desfazer ? 'Não consegui desfazer agora.' : 'Não consegui ocultar agora.', { erro: true });
+    return;
+  }
+  gravarCache();
+  if (!desfazer) avisar('Ocultado.', { acao: { rotulo: 'Desfazer', fn: () => ocultar(achado, { desfazer: true }) } });
 }
 
 async function carregar(sessao, { aviso = '' } = {}) {

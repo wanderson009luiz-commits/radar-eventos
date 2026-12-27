@@ -1,7 +1,6 @@
 // Regras da lista de eventos: o que aparece, em que ordem e o que cada cartão mostra (tudo texto puro).
 import { statusDe, faixaDatas, rotuloContagem } from './datas.js?v=dev';
 import { cidadeUf, horarioTexto, instagramUrl, linkSeguro } from './formato.js?v=dev';
-import { linksDeBusca } from './busca.js?v=dev';
 import { podeAdicionarNaAgenda, urlGoogleAgenda } from './agenda.js?v=dev';
 
 const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -96,6 +95,5 @@ export function dadosDoCartao(ev, hoje) {
     instagram: instagramUrl(ev.instagram) ? { url: instagramUrl(ev.instagram), rotulo: `@${ev.instagram.trim().replace(/^@/, '')}` } : null,
     site,
     fontes: fontesDoCartao(ev.fontes, site),
-    busca: linksDeBusca(`${ev.nome} ${ev.cidade ?? ''}`),
   };
 }

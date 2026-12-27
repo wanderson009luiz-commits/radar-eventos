@@ -34,6 +34,15 @@ insert into eventos.contatos (user_id, evento_id, nome) values
 insert into eventos.historico (evento_id, campo, antes, depois) values
   ('10000000-0000-0000-0000-000000000001', 'data_inicio', '2026-12-09', '2026-12-10');
 
+-- Achados da busca automática: um sem data, um que já passou e um futuro. B ocultou o sem data.
+insert into eventos.achados (id, url, titulo, fonte, motor, categoria, uf, data_inicio) values
+  ('20000000-0000-0000-0000-000000000001', 'https://exemplo.com/achado-sem-data', 'Teste achado sem data', 'exemplo.com', 'teste', 'encontro', 'PE', null),
+  ('20000000-0000-0000-0000-000000000002', 'https://exemplo.com/achado-passado', 'Teste achado passado', 'exemplo.com', 'teste', 'encontro', 'PE', '2020-01-01'),
+  ('20000000-0000-0000-0000-000000000003', 'https://exemplo.com/achado-futuro', 'Teste achado futuro', 'exemplo.com', 'teste', 'evento', 'BA', '2099-01-01');
+insert into eventos.achados_ocultos (user_id, achado_id) values
+  ('00000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000001');
+insert into eventos.execucoes (grupo, fontes_ok, achados_novos) values ('teste', 2, 3);
+
 -- 1) anon não entra no schema.
 do $$
 declare negado boolean := false;
@@ -233,6 +242,67 @@ begin
   -- casos que devem passar: lista de espera sem data e sem UF; evento no exterior sem UF.
   insert into eventos.catalogo (slug, nome, categoria, situacao_manual) values ('t-espera', 'Teste em espera', 'palestra', 'sem_data');
   insert into eventos.catalogo (slug, nome, categoria, data_inicio, pais, cidade) values ('t-de', 'Teste Stuttgart', 'evento', '2026-12-10', 'DE', 'Stuttgart');
+end $$;
+
+-- 5) achados: todo logado lê, ninguém logado grava; o ocultar é de cada um.
+do $$
+declare
+  n int;
+  negado boolean;
+  d jsonb;
+begin
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  set local role authenticated;
+
+  select count(*) into n from eventos.achados where url like 'https://exemplo.com/achado-%';
+  assert n = 3, format('A deveria ler os 3 achados de teste (viu %s)', n);
+
+  negado := false;
+  begin
+    insert into eventos.achados (url, titulo, fonte, motor, categoria) values ('https://exemplo.com/intruso', 'Intruso', 'x', 'x', 'evento');
+  exception when insufficient_privilege then negado := true;
+  end;
+  assert negado, 'A não deveria inserir achado';
+
+  negado := false;
+  begin
+    delete from eventos.achados where url = 'https://exemplo.com/achado-futuro';
+  exception when insufficient_privilege then negado := true;
+  end;
+  assert negado, 'A não deveria apagar achado';
+
+  negado := false;
+  begin
+    insert into eventos.execucoes (grupo) values ('intruso');
+  exception when insufficient_privilege then negado := true;
+  end;
+  assert negado, 'A não deveria gravar execução';
+
+  d := eventos.dados_do_usuario();
+  assert (select count(*) from jsonb_array_elements(d -> 'achados') e where e ->> 'url' like 'https://exemplo.com/achado-%') = 2,
+    'A vê o sem data e o futuro; o que já passou não aparece';
+  assert (d -> 'busca' ->> 'quando') is not null and (d -> 'busca' ->> 'achados_novos')::int >= 3, 'resumo da última busca';
+
+  insert into eventos.achados_ocultos (user_id, achado_id) values ('00000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-000000000003');
+  select count(*) into n from eventos.achados_ocultos;
+  assert n = 1, format('A deveria ver só o que ele ocultou (viu %s)', n);
+  d := eventos.dados_do_usuario();
+  assert (select count(*) from jsonb_array_elements(d -> 'achados') e where e ->> 'url' = 'https://exemplo.com/achado-futuro') = 0,
+    'o ocultado por A some para A';
+  assert (select count(*) from jsonb_array_elements(d -> 'achados') e where e ->> 'url' = 'https://exemplo.com/achado-sem-data') = 1,
+    'o ocultado por B continua para A';
+
+  negado := false;
+  begin
+    insert into eventos.achados_ocultos (user_id, achado_id) values ('00000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-000000000003');
+  exception when insufficient_privilege then negado := true;
+  end;
+  assert negado, 'A não deveria ocultar pelo B';
+
+  delete from eventos.achados_ocultos where achado_id = '20000000-0000-0000-0000-000000000003';
+  get diagnostics n = row_count;
+  assert n = 1, 'A deveria poder desfazer o que ocultou';
+  reset role;
 end $$;
 
 rollback;

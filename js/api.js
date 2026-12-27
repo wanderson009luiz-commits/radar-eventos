@@ -19,6 +19,23 @@ export function dadosValidos(d) {
   return d.catalogo.every((e) => e && typeof e.slug === 'string' && typeof e.nome === 'string' && CATEGORIAS.includes(e.categoria));
 }
 
+/** POST /ocultar (ou /mostrar, para desfazer) um achado deste usuário. Lança ErroApi (sessao, rede ou servidor). */
+export async function ocultarAchado(token, id, { desfazer = false, fetchFn = fetch, url = API_URL } = {}) {
+  let r;
+  try {
+    r = await fetchFn(`${url}/${desfazer ? 'mostrar' : 'ocultar'}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ id }),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ErroApi('rede');
+  }
+  if (r.status === 401) throw new ErroApi('sessao');
+  if (!r.ok) throw new ErroApi('servidor');
+}
+
 /** GET /dados com o token do usuário. Lança ErroApi (sessao, rede, servidor ou formato). */
 export async function buscarDados(token, { fetchFn = fetch, url = API_URL } = {}) {
   let r;

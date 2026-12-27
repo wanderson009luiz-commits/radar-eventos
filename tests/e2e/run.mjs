@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { acharChromium } from '../../scripts/chromium.mjs';
-import { AGORA_FALSA, SUPABASE_ORIGEM, EMAIL, SENHA, jwtFalso, respostaLogin, respostaUsuario, dadosFalsos, catalogoDaSemente } from './fixtures.mjs';
+import { AGORA_FALSA, SUPABASE_ORIGEM, EMAIL, SENHA, jwtFalso, respostaLogin, respostaUsuario, dadosFalsos, catalogoDaSemente, achadosFalsos, BUSCA_FALSA, TITULO_PERIGOSO } from './fixtures.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const raiz = path.resolve(aqui, '../..');
@@ -96,7 +96,7 @@ async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = nu
   const context = await navegador.newContext({ viewport, deviceScaleFactor: viewport.width < 500 ? 2 : 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   context.setDefaultTimeout(8000);
   await context.clock.setFixedTime(new Date(AGORA_FALSA));
-  const estado = { dados: { status: 200, corpo: dadosFalsos() }, pedidosDados: 0, trocasDeSenha: [], ...api };
+  const estado = { dados: { status: 200, corpo: dadosFalsos() }, pedidosDados: 0, trocasDeSenha: [], ocultacoes: [], statusOcultar: 200, ...api };
   await context.addInitScript(() => {
     window.__csp = [];
     window.__alertou = false;
@@ -138,6 +138,11 @@ async function abrir(nome, { viewport = CEL, api = {}, google: configGoogle = nu
       if (d.abortar) return route.abort('internetdisconnected');
       return json(d.status, d.corpo);
     }
+    const ocultar = /^\/functions\/v1\/eventos\/(ocultar|mostrar)$/.exec(url.pathname);
+    if (ocultar && req.method() === 'POST') {
+      estado.ocultacoes.push({ rota: ocultar[1], corpo: req.postDataJSON(), auth: req.headers().authorization });
+      return json(estado.statusOcultar, estado.statusOcultar === 200 ? { ok: true } : { erro: 'falhou' });
+    }
     problemas.push(`[${nome}] pedido inesperado ao Supabase falso: ${req.method()} ${url.pathname}`);
     return json(404, { erro: 'rota inesperada' });
   });
@@ -156,7 +161,7 @@ const entrar = async (page, email = EMAIL, senha = SENHA) => {
   await page.fill('#campo-senha', senha);
   await page.click('#btn-entrar');
 };
-const esperarLista = (page) => page.waitForSelector('#tela-lista:not([hidden]) .card');
+const esperarLista = (page) => page.locator('#tela-lista:not([hidden]) .card:visible').first().waitFor();
 const texto = (page, seletor) => page.locator(seletor).first().textContent();
 const semRolagemLateral = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const alturasDosBotoes = (page) => page.$$eval('.btn, .btn-sec, .btn-agenda', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().height));
@@ -209,8 +214,7 @@ try {
       await esperarLista(page);
       const cartoes = await page.locator('#tela-lista .card').count();
       check(cartoes === 10, `${rotulo}: 10 cartões (8 com data e 2 em espera), vi ${cartoes}`);
-      check((await page.locator('#lista-conteudo > ul.lista').first().locator('.card').count()) === 8, `${rotulo}: 8 cartões com data na primeira lista`);
-      check((await texto(page, '.secao-titulo')) === 'Em espera', `${rotulo}: seção "Em espera"`);
+      check((await page.locator('#painel-agenda .card').count()) === 8 && (await page.locator('#painel-espera .card').count()) === 2, `${rotulo}: 8 cartões na aba Agenda e 2 na aba Em espera`);
       const nomes = await page.locator('.card h3').allTextContents();
       check(nomes[0] === '18º Encontro Nordestino de Fusca', `${rotulo}: o primeiro é o encontro que já está acontecendo (${nomes[0]})`);
       check((await page.locator('.situacao.acontecendo').count()) === 3, `${rotulo}: 3 com "Acontecendo agora"`);
@@ -220,11 +224,11 @@ try {
       const perfis = page.locator('.meta.links a[href^="https://www.instagram.com/"]');
       check((await perfis.count()) === 3, `${rotulo}: 3 cartões com o Instagram do organizador`);
       check((await page.locator('.meta.links a', { hasText: 'Site oficial' }).count()) === 4, `${rotulo}: 4 com link do site oficial`);
-      const links_ = await page.locator('.meta.links a').evaluateAll((els) => els.map((a) => ({ alvo: a.target, rel: a.rel, alto: a.getBoundingClientRect().height })));
+      const links_ = await page.locator('.meta.links a:visible').evaluateAll((els) => els.map((a) => ({ alvo: a.target, rel: a.rel, alto: a.getBoundingClientRect().height })));
       check(links_.every((l) => l.alvo === '_blank' && l.rel.includes('noopener') && l.alto >= 43.9), `${rotulo}: links abrem em outra aba e têm 44 px de toque`);
       const botoesAgenda = page.locator('.btn-agenda');
       check((await botoesAgenda.count()) === 8, `${rotulo}: 8 botões "Add à agenda", um por evento com data`);
-      check((await page.locator('#lista-conteudo > ul.lista').nth(1).locator('.btn-agenda').count()) === 0, `${rotulo}: os itens em espera não têm o botão`);
+      check((await page.locator('#painel-espera .btn-agenda').count()) === 0, `${rotulo}: os itens em espera não têm o botão`);
       const links = await botoesAgenda.evaluateAll((els) => els.map((a) => ({ href: a.href, alvo: a.target, rel: a.rel, texto: a.textContent.trim() })));
       check(links.every((l) => l.href.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE&') && l.alvo === '_blank' && l.rel.includes('noopener') && l.rel.includes('noreferrer') && l.texto === 'Add à agenda'), `${rotulo}: todos os botões levam ao Google Agenda, abrem em outra aba e dizem "Add à agenda"`);
       const primeiroLink = new URL(links[0].href).searchParams;
@@ -245,39 +249,19 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: path.join(pastaPrints, `lista-${rotulo}-topo.png`) });
 
-      // Fonte no cartão e busca ampla: de onde veio a informação e onde procurar mais.
+      // Fonte no cartão: de onde veio a informação.
       check((await page.locator('.meta.fontes a[href^="https://www.maxicar.com.br/"]').count()) === 4, `${rotulo}: 4 cartões mostram a fonte (os outros só têm o site oficial)`);
-      const painel = page.locator('.busca-ampla');
-      check((await painel.count()) === 1 && !(await painel.evaluate((d) => d.open)), `${rotulo}: "Buscar na internet" aparece fechado no topo da lista`);
-      await painel.locator('summary').click();
-      await painel.locator('.chip', { hasText: 'Drift' }).click();
-      const linksDoPainel = () => painel.locator('.busca-links a').evaluateAll((els) => els.map((a) => ({ rede: a.textContent, q: new URL(a.href).searchParams.get('q'), alvo: a.target, rel: a.rel })));
-      let achados = await linksDoPainel();
-      check(achados.map((l) => l.rede).join() === 'Google,Notícias,Facebook,Instagram,X' && achados.every((l) => l.q === 'drift Pernambuco'), `${rotulo}: o assunto "Drift" pesquisa nos 5 lugares`);
-      check(achados.every((l) => l.alvo === '_blank' && l.rel.includes('noopener') && l.rel.includes('noreferrer')), `${rotulo}: a busca abre em outra aba`);
-      await page.fill('#campo-busca', 'palestra Nakata Recife');
-      achados = await linksDoPainel();
-      check(achados.every((l) => l.q === 'palestra Nakata Recife'), `${rotulo}: o texto digitado vale nos 5 lugares`);
-      await page.fill('#campo-busca', '');
-      check((await linksDoPainel()).length === 0, `${rotulo}: campo vazio não mostra link`);
-      await page.fill('#campo-busca', 'drift Recife');
-      const primeiro = page.locator('.card').first();
-      await primeiro.locator('.procurar summary').click();
-      const doCartao = await primeiro.locator('.procurar .busca-links a').evaluateAll((els) => els.map((a) => new URL(a.href).searchParams.get('q')));
-      check(doCartao.length === 5 && doCartao.every((q) => q.startsWith('18º Encontro Nordestino de Fusca ')), `${rotulo}: "Procurar notícias" do cartão pesquisa o nome do evento (${doCartao[0]})`);
-      const toques = await page.locator('.busca-ampla summary, .chip, #campo-busca, .busca-ampla .busca-links a, .card:first-child .procurar summary, .card:first-child .procurar a, .meta.fontes a').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-      check(toques.length >= 20 && toques.every((h) => h >= 44), `${rotulo}: busca e fontes com 44 px de toque (${toques.length} itens, menor ${Math.min(...toques)})`);
-      check(await semRolagemLateral(page), `${rotulo}: sem rolagem lateral com a busca aberta`);
-      await print(page, `busca-${rotulo}`);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: path.join(pastaPrints, `busca-${rotulo}-topo.png`) });
+      // Abas: Agenda aberta; "Em espera" com os 2 sem data; "Achados" vazio antes da primeira busca.
+      check((await texto(page, '.busca-status')) === 'Busca automática: todo dia às 6h.', `${rotulo}: a linha da busca automática aparece no topo`);
+      const abas = await page.locator('.abas [role="tab"]').evaluateAll((els) => els.map((e) => ({ nome: e.textContent.trim(), ativa: e.getAttribute('aria-selected') === 'true', alto: Math.round(e.getBoundingClientRect().height) })));
+      check(abas.map((x) => x.nome).join() === 'Agenda 8,Achados 0,Em espera 2' && abas[0].ativa && abas.every((x) => x.alto >= 44), `${rotulo}: 3 abas com a contagem, Agenda aberta, 44 px de toque (${JSON.stringify(abas)})`);
+      await page.click('#aba-espera');
+      check((await page.locator('#painel-espera .card:visible').count()) === 2 && (await page.locator('#painel-agenda').isHidden()), `${rotulo}: a aba "Em espera" mostra só os 2 sem data`);
+      await page.click('#aba-achados');
+      check((await texto(page, '#painel-achados .vazio')) === 'A busca ainda não achou nada novo.', `${rotulo}: aba "Achados" vazia diz que ainda não achou nada`);
+      await page.click('#aba-agenda');
 
       if (rotulo === '390') {
-        await context.route('https://www.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Google (falso)</title>' }));
-        const [busca] = await Promise.all([context.waitForEvent('page'), page.press('#campo-busca', 'Enter')]);
-        await busca.waitForLoadState();
-        check(busca.url() === 'https://www.google.com/search?q=drift%20Recife', '390: a tecla buscar abre o Google em outra aba');
-        await busca.close();
         // O Google é falso: o teste só confere que o clique abre a aba certa, sem sair do site.
         await context.route('https://calendar.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Google Agenda (falso)</title>' }));
         const [aba] = await Promise.all([context.waitForEvent('page'), botoesAgenda.first().click()]);
@@ -367,7 +351,7 @@ try {
     const { page, context } = await abrir('vazio', { api: { dados: { status: 200, corpo: dadosFalsos([]) } } });
     await entrar(page);
     await page.waitForSelector('#tela-lista:not([hidden]) .vazio');
-    check((await texto(page, '.vazio')) === 'Nada cadastrado ainda.', 'mensagem de catálogo vazio');
+    check((await texto(page, '#painel-agenda .vazio')) === 'Nenhum evento com data por enquanto.', 'mensagem de catálogo vazio');
     await conferirTecnico(page, 'vazio');
     await context.close();
   });
@@ -383,6 +367,64 @@ try {
     const botao = page.locator('.btn-agenda').first();
     check((await botao.getAttribute('aria-label')) === `Add à agenda: ${perigoso.nome}`, 'o nome com HTML vai inteiro, como texto, no nome acessível do botão');
     check(new URL(await botao.getAttribute('href')).searchParams.get('text') === perigoso.nome, 'o nome com HTML chega inteiro, como texto, no link da agenda');
+    await context.close();
+  });
+
+  // ---------- Achados da busca automática ----------
+  const comAchados = () => ({ dados: { status: 200, corpo: dadosFalsos(catalogoDaSemente(), { achados: achadosFalsos(), busca: BUSCA_FALSA }) } });
+  const ID_COM_DATA = 'aaaaaaaa-0000-4000-8000-000000000001';
+  const titulosDosAchados = (page) => page.locator('#painel-achados .card h3').allTextContents();
+
+  for (const [rotulo, viewport] of [['390', CEL], ['320', MINI], ['desktop', DESK]]) {
+    await cenario(`Achados da busca (${rotulo})`, async () => {
+      const { page, context } = await abrir(`achados-${rotulo}`, { viewport, api: comAchados() });
+      await entrar(page);
+      await esperarLista(page);
+      check((await texto(page, '.busca-status')) === 'Busca automática: hoje às 06:00 · 14 fontes · 4 novidades', `${rotulo}: diz quando a busca rodou (${await texto(page, '.busca-status')})`);
+      check((await texto(page, '#aba-achados')).trim() === 'Achados 3' && (await page.locator('#aba-achados .conta.nova').count()) === 1, `${rotulo}: a aba mostra 3 achados e marca que há novidade`);
+      await page.click('#aba-achados');
+      check((await page.locator('#painel-achados .card:visible').count()) === 3, `${rotulo}: 3 achados (o que já passou e o link perigoso ficam fora)`);
+      check((await titulosDosAchados(page)).join('|') === [TITULO_PERIGOSO, 'Mucuri terá o 2º Encontro de Carros Antigos', 'Encontro de Opalas toda terceira terça-feira do mês'].join('|'), `${rotulo}: novos primeiro, depois os antigos`);
+      check((await page.locator('#painel-achados .novo').count()) === 2, `${rotulo}: 2 com o selo "Novo"`);
+      const datas = await page.locator('#painel-achados .card-data').allTextContents();
+      check(datas.join('|') === '?SEM DATA|16JAN|↻REPETE', `${rotulo}: quadro da data: sem data, com data e que se repete (${datas.join('|')})`);
+      const quandos = await page.locator('#painel-achados .card-corpo .meta strong').allTextContents();
+      check(quandos.join('|') === 'Data não encontrada: abra para ver|Data citada: 16/01/2027|Se repete: toda terceira terça-feira do mês', `${rotulo}: cada cartão diz o que sabe da data (${quandos.join('|')})`);
+      check((await page.locator('img[src="x"]').count()) === 0 && !(await page.evaluate(() => window.__alertou)), `${rotulo}: título com HTML aparece como texto, sem rodar nada`);
+      const botoes = await page.locator('#painel-achados .acoes-achado a, #painel-achados .acoes-achado button').evaluateAll((els) => els.map((e) => ({ alto: e.getBoundingClientRect().height, tag: e.tagName, alvo: e.target, rel: e.rel })));
+      check(botoes.length === 6 && botoes.every((x) => x.alto >= 43.9) && botoes.filter((x) => x.tag === 'A').every((x) => x.alvo === '_blank' && x.rel.includes('noopener') && x.rel.includes('noreferrer')), `${rotulo}: "Abrir" em outra aba e "Ocultar", todos com 44 px`);
+      const agenda = page.locator('#painel-achados .btn-agenda');
+      check((await agenda.count()) === 1 && new URL(await agenda.getAttribute('href')).searchParams.get('text') === 'Mucuri terá o 2º Encontro de Carros Antigos (data a confirmar)', `${rotulo}: só o achado com data tem "Add à agenda", com o aviso de data a confirmar`);
+      await conferirTecnico(page, `${rotulo} achados`);
+      await print(page, `achados-${rotulo}`);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(pastaPrints, `achados-${rotulo}-topo.png`) });
+      await page.reload();
+      await esperarLista(page);
+      check((await page.locator('#aba-achados').getAttribute('aria-selected')) === 'true', `${rotulo}: recarregar volta na aba em que a pessoa estava`);
+      await context.close();
+    });
+  }
+
+  await cenario('Ocultar um achado e desfazer', async () => {
+    const { page, context, estado } = await abrir('ocultar', { api: comAchados(), erroEsperado: /status of 500/ });
+    await entrar(page);
+    await esperarLista(page);
+    await page.click('#aba-achados');
+    const primeiro = page.locator(`[data-slug="achado-${ID_COM_DATA}"]`);
+    await primeiro.getByRole('button', { name: /^Ocultar/ }).click();
+    await page.waitForSelector('#aviso:not([hidden]) button');
+    check((await titulosDosAchados(page)).length === 2 && (await primeiro.count()) === 0, 'o cartão some na hora');
+    check(estado.ocultacoes.length === 1 && estado.ocultacoes[0].rota === 'ocultar' && estado.ocultacoes[0].corpo.id === ID_COM_DATA && estado.ocultacoes[0].auth?.startsWith('Bearer '), 'pede ao servidor para ocultar, com o login');
+    check((await texto(page, '#aviso span')) === 'Ocultado.', 'avisa e oferece "Desfazer"');
+    await print(page, 'ocultado-390');
+    await page.click('#aviso button');
+    await primeiro.waitFor();
+    check((await titulosDosAchados(page)).length === 3 && estado.ocultacoes.at(-1).rota === 'mostrar', '"Desfazer" traz o cartão de volta');
+    estado.statusOcultar = 500;
+    await primeiro.getByRole('button', { name: /^Ocultar/ }).click();
+    await page.waitForFunction(() => document.querySelector('#aviso')?.textContent.includes('Não consegui ocultar agora.'));
+    check((await titulosDosAchados(page)).length === 3, 'se o servidor falhar, o cartão volta e a tela avisa');
     await context.close();
   });
 
@@ -431,6 +473,17 @@ try {
     check(google.autorizacoes.length === 1 && page.url() === urlAntes, 'o segundo evento salva direto, sem ir ao Google de novo');
     check(google.pedidos.length === 2 && google.pedidos[1].corpo.id !== p.corpo.id && google.pedidos[1].corpo.summary === 'Recife Drift Show 2026', 'o segundo POST é de outro evento, com o título limpo (data confirmada)');
     check((await page.locator('button.btn-agenda').count()) === 6 && (await page.locator('.btn-agenda.salvo').count()) === 2, 'dois salvos e seis ainda para tocar');
+    await context.close();
+  });
+
+  await cenario('Google ligado: salvar um achado volta na aba certa', async () => {
+    const { page, context, google } = await abrir('google-achado', { google: {}, api: comAchados() });
+    await entrarNaLista(page);
+    await page.click('#aba-achados');
+    await tocarAgenda(page, `achado-${ID_COM_DATA}`);
+    await esperarSalvo(page, `achado-${ID_COM_DATA}`);
+    check(await page.locator(`[data-slug="achado-${ID_COM_DATA}"] .btn-agenda.salvo`).isVisible(), 'volta do Google na aba "Achados", com o achado salvo à vista');
+    check(google.pedidos.length === 1 && google.pedidos[0].corpo.summary === 'Mucuri terá o 2º Encontro de Carros Antigos (data a confirmar)' && google.pedidos[0].corpo.start.date === '2027-01-16', 'salva o achado certo, com o aviso de data a confirmar');
     await context.close();
   });
 

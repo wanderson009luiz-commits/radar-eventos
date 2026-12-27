@@ -1,5 +1,8 @@
 // Criação de elementos. Todo texto entra por nó de texto (nunca como HTML).
 
+/** Link que abre em outra aba, sem dar ao outro site acesso a esta. */
+export const linkExterno = (url, texto, atributos = {}) => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', ...atributos }, texto);
+
 /** el('p', { class: 'meta' }, 'texto', outroElemento) */
 export function el(tag, atributos = {}, ...filhos) {
   const no = document.createElement(tag);

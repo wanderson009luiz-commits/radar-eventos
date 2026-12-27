@@ -18,19 +18,27 @@ export function lerEventos(html) {
       else Object.values(o).forEach(andar);
     }
   };
-  for (const m of String(html).matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/g)) {
-    try { andar(JSON.parse(m[1])); } catch { /* bloco quebrado */ }
+  // Cada pedaço termina num </script>: procurando a abertura assim o custo é linear, mesmo com HTML torto.
+  for (const pedaco of String(html).split('</script>').slice(0, -1)) {
+    for (let i = pedaco.indexOf('<script'); i >= 0; i = pedaco.indexOf('<script', i + 7)) {
+      const abertura = pedaco.slice(i, i + 500);
+      const fim = abertura.indexOf('>');
+      if (fim < 0 || !/type=["']application\/ld\+json["']/.test(abertura.slice(0, fim))) continue;
+      try { andar(JSON.parse(pedaco.slice(i + fim + 1))); } catch { /* bloco quebrado */ }
+      break;
+    }
   }
   return achados;
 }
 
-/** '2027-02-10T09:00:00-03:00' vira { data, hora }; meia-noite não conta como horário; data impossível vira null. */
-function partesData(iso) {
-  const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(String(iso ?? ''));
+/** '2027-02-10T09:00:00-03:00' vira { data, hora }; meia-noite ou hora impossível não vira horário; data impossível vira null. */
+export function partesData(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(iso ?? ''));
   if (!m) return null;
   const t = Date.parse(`${m[1]}T12:00:00Z`);
   if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== m[1]) return null;
-  return { data: m[1], hora: m[2] && m[2] !== '00:00' ? m[2] : null };
+  const hora = m[2] && Number(m[2]) < 24 && Number(m[3]) < 60 ? `${m[2]}:${m[3]}` : null;
+  return { data: m[1], hora: hora === '00:00' ? null : hora };
 }
 
 export function categoriaDe(nome) {
@@ -87,12 +95,15 @@ export function paraItem(ev, detalhe, { uf, hoje }) {
 const COMUNS = new Set(['encontro', 'encontros', 'carro', 'carros', 'antigo', 'antigos', 'veiculos', 'anual', 'edicao', 'evento', 'clube', 'amigos']);
 const marcantes = (nome) => palavras(nome).filter((p) => p.length >= 4 && !COMUNS.has(p));
 
-/** Mesmo dia e mesma cidade já filtrados: é repetido se os nomes dividem uma palavra marcante (ou um deles não tem). */
-export function parecido(nomes, nome) {
+/**
+ * Mesmo dia e mesmo lugar já filtrados: é repetido se os nomes dividem uma palavra marcante, ou se um deles não tem
+ * nenhuma. exigirPalavra: quando só se sabe o estado, nome genérico não basta para dizer que é o mesmo.
+ */
+export function parecido(nomes, nome, { exigirPalavra = false } = {}) {
   const meu = marcantes(nome);
   return nomes.some((outro) => {
     const dele = marcantes(outro);
-    return !meu.length || !dele.length || meu.some((p) => dele.includes(p));
+    return (!exigirPalavra && (!meu.length || !dele.length)) || meu.some((p) => dele.includes(p));
   });
 }
 
@@ -119,35 +130,37 @@ export async function coletar({ buscar, repo, hoje, estados = ESTADOS, pausa = (
       const url = String(ev.url ?? '');
       if (vistas.has(url)) continue;
       vistas.add(url);
-      // Triagem barata pela lista, antes de abrir a página do evento.
-      if (String(ev.location?.address?.addressRegion ?? '').toUpperCase() !== uf) { pular('outro_estado'); continue; }
-      const barrado = conteudoProibido(String(ev.name ?? ''));
-      if (barrado.proibido) { pular(barrado.motivo); continue; }
-      if (String(ev.startDate ?? '').slice(0, 10) < menosDias(hoje, 7)) { pular('passou'); continue; }
-      await pausa();
-      let detalhe;
+      // O endereço vem de dentro da página: só se abre o que é do próprio calendário.
+      if (!url.startsWith(`${BASE}/`)) { pular('link_de_fora'); continue; }
+      // Um item estragado vira uma falha anotada; os outros seguem.
       try {
-        detalhe = lerEventos(await buscar(url)).find((d) => d.url === url || d.name === ev.name) ?? null;
+        // Triagem barata pela lista, antes de abrir a página do evento.
+        if (String(ev.location?.address?.addressRegion ?? '').toUpperCase() !== uf) { pular('outro_estado'); continue; }
+        const barrado = conteudoProibido(String(ev.name ?? ''));
+        if (barrado.proibido) { pular(barrado.motivo); continue; }
+        if (String(ev.startDate ?? '').slice(0, 10) < menosDias(hoje, 7)) { pular('passou'); continue; }
+        await pausa();
+        const detalhe = lerEventos(await buscar(url)).find((d) => d.url === url || d.name === ev.name) ?? null;
+        const r = paraItem(ev, detalhe, { uf, hoje });
+        if (r.motivo) { pular(r.motivo); continue; }
+        const { item } = r;
+        const existente = await repo.porUrl(url);
+        if (existente) {
+          const mudou = existente.data_inicio !== item.data_inicio || (item.cancelado && existente.situacao_manual !== 'cancelado');
+          if (existente.origem === 'coleta' && mudou) {
+            await repo.atualizar(existente.id, item);
+            resumo.atualizados++;
+          } else pular('ja_estava');
+          continue;
+        }
+        if (item.cancelado) { pular('cancelado'); continue; }
+        // Sem cidade a comparação é pelo estado: aí só é o mesmo se os nomes dividem alguma palavra.
+        if (parecido(await repo.mesmoDia(item.data_inicio, item.cidade, item.uf), item.nome, { exigirPalavra: !item.cidade })) { pular('repetido'); continue; }
+        await repo.inserir(item, hoje);
+        resumo.novos++;
       } catch (e) {
-        resumo.falhas.push(`${url}: ${e.message}`);
-        continue;
+        resumo.falhas.push(`${url}: ${String(e?.message ?? e).slice(0, 120)}`);
       }
-      const r = paraItem(ev, detalhe, { uf, hoje });
-      if (r.motivo) { pular(r.motivo); continue; }
-      const { item } = r;
-      const existente = await repo.porUrl(url);
-      if (existente) {
-        const mudou = existente.data_inicio !== item.data_inicio || (item.cancelado && existente.situacao_manual !== 'cancelado');
-        if (existente.origem === 'coleta' && mudou) {
-          await repo.atualizar(existente.id, item);
-          resumo.atualizados++;
-        } else pular('ja_estava');
-        continue;
-      }
-      if (item.cancelado) { pular('cancelado'); continue; }
-      if (parecido(await repo.mesmoDia(item.data_inicio, item.cidade), item.nome)) { pular('repetido'); continue; }
-      await repo.inserir(item, hoje);
-      resumo.novos++;
     }
     await pausa();
   }

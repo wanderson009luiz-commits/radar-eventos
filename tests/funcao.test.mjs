@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarHandler } from '../supabase/functions/eventos/handlers.js';
 import { criarVerificador } from '../supabase/functions/eventos/autenticar.js';
-import { criarRepo } from '../supabase/functions/eventos/repo.js';
+import { criarRepo, repoSobDemanda } from '../supabase/functions/eventos/repo.js';
 
 const ORIGEM = 'https://wanderson009luiz-commits.github.io';
 const DADOS = { admin: false, catalogo: [{ slug: 'x' }], marcas: [], checklist: [], contatos: [] };
@@ -132,4 +132,100 @@ test('criarRepo: numa transação, define o usuário, troca para authenticated e
   assert.deepEqual(JSON.parse(registro[0].valores[0]), { sub: 'u1', role: 'authenticated' });
   assert.match(registro[1].sql, /set local role authenticated/);
   assert.match(registro[2].sql, /eventos\.dados_do_usuario\(\)/);
+});
+
+const ID = '20000000-0000-4000-8000-000000000001';
+const postar = (handler, rota, corpo, token = 'bom') => pedir(handler, `/${rota}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', origin: ORIGEM }, body: corpo });
+
+function montarAchados({ erro = null } = {}) {
+  const feitos = [];
+  const registrar = (acao) => async (usuario, id) => {
+    if (erro) throw erro;
+    feitos.push([acao, usuario, id]);
+  };
+  const handler = criarHandler({
+    repo: { dados: async () => ({ ...DADOS, achados: [{ id: ID }], busca: { quando: 'agora' } }), ocultar: registrar('ocultar'), mostrar: registrar('mostrar') },
+    verificarToken: async (token) => (token === 'bom' ? { id: 'u1' } : null),
+    origensPermitidas: [ORIGEM],
+  });
+  return { handler, feitos };
+}
+
+test('GET /dados repassa os achados e o resumo da última busca (e lista vazia se o banco não mandar)', async () => {
+  const { handler } = montarAchados();
+  const corpo = await (await pedir(handler, '/dados', { headers: { authorization: 'Bearer bom' } })).json();
+  assert.deepEqual(corpo.achados, [{ id: ID }]);
+  assert.deepEqual(corpo.busca, { quando: 'agora' });
+  const velho = await (await pedir(montar().handler, '/dados', { headers: { authorization: 'Bearer bom' } })).json();
+  assert.deepEqual(velho.achados, []);
+  assert.equal(velho.busca, null);
+});
+
+test('a ligação usada no ar (repoSobDemanda) atende as três rotas, abrindo o banco só quando pedem', async () => {
+  let aberturas = 0;
+  const comandos = [];
+  const tx = (strings) => {
+    comandos.push(strings.join('?'));
+    return Promise.resolve(strings.join('').includes('dados_do_usuario') ? [{ d: DADOS }] : []);
+  };
+  const handler = criarHandler({
+    repo: repoSobDemanda(() => { aberturas += 1; return { begin: async (fn) => fn(tx) }; }),
+    verificarToken: async () => ({ id: 'u1' }),
+    origensPermitidas: [ORIGEM],
+  });
+  assert.equal(aberturas, 0, 'não abre o banco ao subir a função');
+  assert.equal((await pedir(handler, '/dados', { headers: { authorization: 'Bearer bom' } })).status, 200);
+  for (const rota of ['ocultar', 'mostrar']) assert.equal((await postar(handler, rota, JSON.stringify({ id: ID }))).status, 200, rota);
+  assert.ok(comandos.some((c) => /insert into eventos\.achados_ocultos/.test(c)));
+  assert.ok(comandos.some((c) => /delete from eventos\.achados_ocultos/.test(c)));
+});
+
+test('POST /ocultar e /mostrar: valem só para o usuário do token', async () => {
+  const { handler, feitos } = montarAchados();
+  for (const rota of ['ocultar', 'mostrar']) {
+    const r = await postar(handler, rota, JSON.stringify({ id: ID, user_id: 'outro' }));
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('access-control-allow-origin'), ORIGEM);
+  }
+  assert.deepEqual(feitos, [['ocultar', 'u1', ID], ['mostrar', 'u1', ID]]);
+});
+
+test('POST /ocultar: sem sessão, id torto, corpo torto ou gigante e GET não mexem em nada', async () => {
+  const { handler, feitos } = montarAchados();
+  assert.equal((await postar(handler, 'ocultar', JSON.stringify({ id: ID }), 'ruim')).status, 401);
+  for (const corpo of ['', 'x', 'null', '{}', '{"id":"1 or 1=1"}', '{"id":123}', JSON.stringify({ id: ID, lixo: 'a'.repeat(300) })]) {
+    assert.equal((await postar(handler, 'ocultar', corpo)).status, 400, corpo.slice(0, 40));
+  }
+  assert.equal((await pedir(handler, '/ocultar', { headers: { authorization: 'Bearer bom' } })).status, 405);
+  assert.equal(feitos.length, 0);
+});
+
+test('POST /ocultar de achado que não existe -> 404; outro erro do banco -> 500 sem detalhe', async () => {
+  const sumiu = montarAchados({ erro: Object.assign(new Error('fk'), { code: '23503' }) });
+  assert.equal((await postar(sumiu.handler, 'ocultar', JSON.stringify({ id: ID }))).status, 404);
+  const quebrou = montarAchados({ erro: new Error('senha=123') });
+  const r = await postar(quebrou.handler, 'ocultar', JSON.stringify({ id: ID }));
+  assert.equal(r.status, 500);
+  assert.equal(await r.text(), 'Erro interno.');
+});
+
+test('CORS do ocultar: o navegador pode mandar POST a partir do site', async () => {
+  const r = await pedir(montarAchados().handler, '/ocultar', { method: 'OPTIONS', headers: { origin: ORIGEM } });
+  assert.match(r.headers.get('access-control-allow-methods'), /POST/);
+});
+
+test('criarRepo: ocultar e mostrar rodam como o usuário, dentro da transação', async () => {
+  const registro = [];
+  const tx = (strings, ...valores) => {
+    registro.push({ sql: strings.join('?'), valores });
+    return Promise.resolve([]);
+  };
+  const repo = criarRepo({ begin: async (fn) => fn(tx) });
+  await repo.ocultar('u1', ID);
+  await repo.mostrar('u1', ID);
+  assert.equal(registro.length, 6);
+  assert.match(registro[1].sql, /set local role authenticated/);
+  assert.match(registro[2].sql, /insert into eventos\.achados_ocultos/);
+  assert.match(registro[5].sql, /delete from eventos\.achados_ocultos where user_id = \? and achado_id = \?/);
+  assert.deepEqual(registro[5].valores, ['u1', ID]);
 });

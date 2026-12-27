@@ -1,7 +1,8 @@
 // Telas do site: carregando, login e lista. Só mexe na página; as regras ficam em js/regras.
 import { ordenarCatalogo } from '../regras/lista.js?v=dev';
+import { achadosValidos, ehNovo, ordenarAchados, textoDaBusca } from '../regras/achados.js?v=dev';
 import { cartao } from './cartao.js?v=dev';
-import { painelBusca } from './busca.js?v=dev';
+import { cartaoAchado } from './achado.js?v=dev';
 import { el } from './dom.js?v=dev';
 
 const $ = (seletor) => document.querySelector(seletor);
@@ -19,9 +20,12 @@ export function mensagemCarregando(texto) {
   $('#msg-carregando').textContent = texto;
 }
 
-/** Faixa de aviso no topo. texto vazio esconde. acao = { rotulo, fn }. */
+let sumico = null;
+
+/** Aviso no rodapé. Texto vazio esconde; aviso comum some sozinho, erro fica. acao = { rotulo, fn }. */
 export function avisar(texto, { erro = false, acao = null } = {}) {
   const faixa = $('#aviso');
+  clearTimeout(sumico);
   faixa.replaceChildren();
   if (!texto) {
     faixa.hidden = true;
@@ -31,6 +35,7 @@ export function avisar(texto, { erro = false, acao = null } = {}) {
   faixa.append(el('span', {}, texto));
   if (acao) faixa.append(el('button', { type: 'button', class: 'btn-sec', onclick: acao.fn }, acao.rotulo));
   faixa.hidden = false;
+  if (!erro) sumico = setTimeout(() => { faixa.hidden = true; }, 8000);
 }
 
 /** Mensagens de erro e de aviso do formulário de login. */
@@ -50,20 +55,63 @@ export function mensagemSenha(erro = '') {
   e.hidden = !erro;
 }
 
-/** Desenha a lista inicial: itens com data (acontecendo primeiro) e a lista de espera. */
-export function telaLista(dados, hoje, versao, google = null) {
+const ABAS = [['agenda', 'Agenda'], ['achados', 'Achados'], ['espera', 'Em espera']];
+
+/** Mostra uma das listas. Devolve o nome da aba que ficou aberta. */
+export function mostrarAba(nome) {
+  const aba = ABAS.some(([id]) => id === nome) ? nome : 'agenda';
+  for (const botao of document.querySelectorAll('.abas [role="tab"]')) {
+    const ativa = botao.dataset.aba === aba;
+    botao.setAttribute('aria-selected', String(ativa));
+    botao.tabIndex = ativa ? 0 : -1;
+  }
+  for (const painel of document.querySelectorAll('[role="tabpanel"]')) painel.hidden = painel.dataset.aba !== aba;
+  return aba;
+}
+
+/** Setas trocam de aba, como se espera de uma barra de abas. */
+function teclaNaAba(evento, escolher) {
+  const passo = { ArrowRight: 1, ArrowLeft: -1 }[evento.key];
+  if (!passo) return;
+  evento.preventDefault();
+  const i = ABAS.findIndex(([id]) => id === evento.currentTarget.dataset.aba);
+  const proxima = ABAS[(i + passo + ABAS.length) % ABAS.length][0];
+  escolher(proxima);
+  document.querySelector(`#aba-${proxima}`).focus();
+}
+
+/**
+ * Desenha as três listas: Agenda (com data), Achados (o que a busca trouxe) e Em espera.
+ * opcoes: { aba, vistoEm, aoAba(nome), aoOcultar(achado) }.
+ */
+export function telaLista(dados, hoje, versao, google = null, { aba = 'agenda', vistoEm = null, aoAba = null, aoOcultar = null } = {}) {
   const alvo = $('#lista-conteudo');
   alvo.replaceChildren();
   const { datados, espera } = ordenarCatalogo(dados.catalogo, hoje);
-  alvo.append(painelBusca());
-  if (!datados.length && !espera.length) {
-    alvo.append(el('div', { class: 'vazio' }, 'Nada cadastrado ainda.'));
-  } else {
-    if (datados.length) alvo.append(el('ul', { class: 'lista' }, datados.map((ev) => cartao(ev, hoje, google))));
-    else alvo.append(el('div', { class: 'vazio' }, 'Nenhum evento com data por enquanto.'));
-    if (espera.length) {
-      alvo.append(el('h2', { class: 'secao-titulo' }, 'Em espera'), el('ul', { class: 'lista' }, espera.map((ev) => cartao(ev, hoje, google))));
-    }
-  }
+  const achados = ordenarAchados(achadosValidos(dados.achados, hoje), vistoEm);
+  const novos = achados.filter((a) => ehNovo(a, vistoEm)).length;
+  const quantos = { agenda: datados.length, achados: achados.length, espera: espera.length };
+  const escolher = (id) => {
+    mostrarAba(id);
+    aoAba?.(id);
+  };
+
+  alvo.append(el('p', { class: 'busca-status' }, textoDaBusca(dados.busca)));
+  alvo.append(el('div', { class: 'abas', role: 'tablist', 'aria-label': 'Listas' }, ABAS.map(([id, rotulo]) => el('button', {
+    type: 'button', role: 'tab', id: `aba-${id}`, 'data-aba': id, 'aria-controls': `painel-${id}`,
+    onclick: () => escolher(id), onkeydown: (e) => teclaNaAba(e, escolher),
+  }, rotulo, ' ', el('span', { class: id === 'achados' && novos ? 'conta nova' : 'conta' }, String(quantos[id]))))));
+
+  const vazio = (texto) => el('div', { class: 'vazio' }, texto);
+  const lista = (itens, desenhar) => el('ul', { class: 'lista' }, itens.map(desenhar));
+  const painel = (id, ...filhos) => el('section', { role: 'tabpanel', id: `painel-${id}`, 'data-aba': id, 'aria-labelledby': `aba-${id}` }, ...filhos);
+  alvo.append(
+    painel('agenda', datados.length ? lista(datados, (ev) => cartao(ev, hoje, google)) : vazio('Nenhum evento com data por enquanto.')),
+    painel('achados',
+      el('p', { class: 'explica' }, 'Trazidos de sites e notícias. Confira a data na fonte antes de ir.'),
+      achados.length ? lista(achados, (a) => cartaoAchado(a, hoje, { vistoEm, google, aoOcultar })) : vazio('A busca ainda não achou nada novo.')),
+    painel('espera', espera.length ? lista(espera, (ev) => cartao(ev, hoje, google)) : vazio('Nada em espera.')),
+  );
+  mostrarAba(aba);
   $('#rodape').textContent = `Radar de Eventos · versão ${versao}`;
 }
