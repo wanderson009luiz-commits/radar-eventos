@@ -110,10 +110,23 @@ test('repetidos: uma palavra comprida em comum ou a mesma frase em cidades difer
 
 test('data de publicação no dia de Recife, não no de Londres', () => {
   const publicado = (p) => candidatoDaBusca({ url: 'https://a.com/x', titulo: 'x', texto: 'y', publicado: p }, 'tavily').publicadoEm;
-  assert.equal(publicado('Mon, 21 Dec 2026 01:00:00 GMT'), '2026-12-20');
-  assert.equal(publicado('2026-12-21T01:00:00Z'), '2026-12-20');
-  assert.equal(publicado('2026-12-21T01:00:00-03:00'), '2026-12-21');
-  assert.equal(publicado('2026-12-21'), '2026-12-21');
+  // O servidor roda em UTC e o teste daqui em Recife: a resposta tem de ser a mesma em qualquer fuso.
+  const fusoAntes = process.env.TZ;
+  for (const fuso of ['UTC', 'America/Recife', 'Asia/Tokyo', 'America/Los_Angeles']) {
+    process.env.TZ = fuso;
+    for (const [escrita, dia] of [
+      ['Mon, 21 Dec 2026 01:00:00 GMT', '2026-12-20'],
+      ['2026-12-21T01:00:00Z', '2026-12-20'],
+      ['2026-12-21T01:00:00.000+00:00', '2026-12-20'],
+      ['2026-12-21T01:00:00-03:00', '2026-12-21'],
+      ['2026-12-21', '2026-12-21'],
+      ['Sun, 20 Dec 2026', '2026-12-20'],
+      ['December 20, 2026', '2026-12-20'],
+      ['2026-12-20 23:30:00', '2026-12-20'],
+    ]) assert.equal(publicado(escrita), dia, `${escrita} em ${fuso}`);
+  }
+  if (fusoAntes === undefined) delete process.env.TZ;
+  else process.env.TZ = fusoAntes;
   // Post das 23h de 20/12 em Recife (02h do dia 21 em Londres).
   const ms = BigInt(Date.parse('2026-12-21T02:00:00Z'));
   assert.equal(dataDoLink(`https://x.com/a/status/${(ms - 1288834974657n) << 22n}`), '2026-12-20');

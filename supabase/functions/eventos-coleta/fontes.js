@@ -38,13 +38,19 @@ export function decodificar(texto) {
 
 /**
  * 'AAAA-MM-DD' (no horário de Recife, UTC-3) de uma data de publicação. Escrita sem fuso ou já num fuso do Brasil vale
- * como está; em horário de Londres ("Z", "GMT") volta três horas.
+ * como está; em horário de Londres ("Z", "GMT") volta três horas. O resultado não depende do fuso de quem roda.
  */
+const COM_FUSO = /\d:\d{2}(?:\.\d+)?\s*(?:Z|GMT|UTC?|[+-]\d{2}:?\d{2})\b/i;
 const iso = (texto) => {
   const s = String(texto ?? '').trim();
   const local = /^(\d{4}-\d{2}-\d{2})(?:T[\d:.]+(?:-0[2-5]:?00)?)?$/.exec(s)?.[1];
   const t = Date.parse(local ? `${local}T12:00:00Z` : s);
-  return Number.isNaN(t) ? null : new Date(local ? t : t - 3 * 3_600_000).toISOString().slice(0, 10);
+  if (Number.isNaN(t)) return null;
+  if (local) return local;
+  if (COM_FUSO.test(s)) return new Date(t - 3 * 3_600_000).toISOString().slice(0, 10);
+  // Sem fuso, o texto foi lido como hora desta máquina: devolve o dia do mesmo jeito que foi escrito.
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 // ---------- posts de rede social ----------
